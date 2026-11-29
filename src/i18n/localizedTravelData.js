@@ -1,6 +1,11 @@
 // Localized Travel Data for Zentrevo (Destinations & Journal Articles)
 // Supports English (en), Mandarin Chinese (zh), Spanish (es), Arabic (ar)
-import { destinations as baseDestinations, blogArticles as baseArticles } from '../data/travelData';
+import {
+  destinations as baseDestinations,
+  blogArticles as baseArticles,
+  getActiveDestinations,
+  saveActiveDestinations
+} from '../data/travelData';
 
 export const localizedDestinations = {
   zh: {
@@ -612,6 +617,12 @@ export const ensureMissingTranslations = async (destinationsList = [], language 
 
   if (candidates.length === 0) return;
 
+  // Always start from the canonical active catalog (not a stale/orphan localStorage key).
+  let workingList = Array.isArray(getActiveDestinations())
+    ? getActiveDestinations().map((d) => ({ ...d }))
+    : destinationsList.map((d) => ({ ...d }));
+  let changed = false;
+
   for (const dest of candidates) {
     const key = `${dest.id}:${language}`;
     pendingTranslationKeys.add(key);
@@ -635,18 +646,18 @@ export const ensureMissingTranslations = async (destinationsList = [], language 
       const data = await res.json();
       if (!data?.success || !data?.translations) continue;
 
-      const storedRaw = localStorage.getItem('zentrevo_active_destinations');
-      const currentList = storedRaw ? JSON.parse(storedRaw) : destinationsList;
-      if (Array.isArray(currentList)) {
-        const updatedList = currentList.map((item) =>
-          item.id === dest.id
-            ? { ...item, translations: { ...(item.translations || {}), ...data.translations } }
-            : item
-        );
-        localStorage.setItem('zentrevo_active_destinations', JSON.stringify(updatedList));
-        window.dispatchEvent(new Event('zentrevo_destinations_updated'));
-      }
+      workingList = workingList.map((item) =>
+        item.id === dest.id
+          ? { ...item, translations: { ...(item.translations || {}), ...data.translations } }
+          : item
+      );
+      changed = true;
     } catch {}
+  }
+
+  // Persist translations to cloud so every visitor gets them — never browser-only.
+  if (changed) {
+    await saveActiveDestinations(workingList);
   }
 };
 

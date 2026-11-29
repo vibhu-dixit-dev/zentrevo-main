@@ -133,13 +133,8 @@ export const syncPartnersFromCloud = async () => {
 
 export const saveActivePartners = async (newPartners) => {
   if (typeof window === 'undefined') return { localSaved: false, cloudSaved: false };
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newPartners));
-    window.dispatchEvent(new CustomEvent('zentrevo_partners_updated', { detail: newPartners }));
-  } catch (e) {
-    console.error('Failed to save active partners locally:', e);
-  }
 
+  // Cloud-first: partner carousel must match for every visitor.
   try {
     const res = await fetch('/api/partners', {
       method: 'POST',
@@ -147,25 +142,24 @@ export const saveActivePartners = async (newPartners) => {
       body: JSON.stringify({ partners: newPartners })
     });
     const data = await res.json().catch(() => ({}));
-    if (res.ok && data.success) {
-      try { localStorage.setItem(CLOUD_SYNC_KEY, 'true'); } catch {}
-      return { localSaved: true, cloudSaved: true, source: data.source };
+    if (!(res.ok && data.success)) {
+      return { localSaved: false, cloudSaved: false, message: data.message || 'Cloud save failed' };
     }
-    return { localSaved: true, cloudSaved: false, message: data.message };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newPartners));
+      localStorage.setItem(CLOUD_SYNC_KEY, 'true');
+      window.dispatchEvent(new CustomEvent('zentrevo_partners_updated', { detail: newPartners }));
+    } catch (e) {
+      console.error('Failed to mirror partners to local cache after cloud save:', e);
+    }
+    return { localSaved: true, cloudSaved: true, source: data.source };
   } catch (e) {
-    console.warn('Cloud partners persist fallback to local cache:', e?.message || e);
-    return { localSaved: true, cloudSaved: false, message: e?.message };
+    console.warn('Cloud partners save failed:', e?.message || e);
+    return { localSaved: false, cloudSaved: false, message: e?.message };
   }
 };
 
 export const resetActivePartners = async () => {
-  if (typeof window !== 'undefined') {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(CLOUD_SYNC_KEY);
-      window.dispatchEvent(new CustomEvent('zentrevo_partners_updated', { detail: DEFAULT_PARTNERS }));
-    } catch {}
-  }
   try {
     const res = await fetch('/api/partners', {
       method: 'POST',
@@ -173,8 +167,16 @@ export const resetActivePartners = async () => {
       body: JSON.stringify({ action: 'reset' })
     });
     const data = await res.json().catch(() => ({}));
-    return { localReset: true, cloudReset: !!(res.ok && data.success), source: data.source };
+    const cloudReset = !!(res.ok && data.success);
+    if (cloudReset && typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(CLOUD_SYNC_KEY);
+        window.dispatchEvent(new CustomEvent('zentrevo_partners_updated', { detail: DEFAULT_PARTNERS }));
+      } catch {}
+    }
+    return { localReset: cloudReset, cloudReset, source: data.source };
   } catch (e) {
-    return { localReset: true, cloudReset: false, message: e?.message };
+    return { localReset: false, cloudReset: false, message: e?.message };
   }
 };

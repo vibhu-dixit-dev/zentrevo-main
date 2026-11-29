@@ -18,6 +18,7 @@ import { blogArticles, getActiveBlogArticles } from '../data/travelData';
 import { getBlogSlug } from '../lib/seoRoutes';
 import { useLanguage } from '../context/LanguageContext';
 import { getLocalizedArticlesList, getLocalizedArticle } from '../i18n/localizedTravelData';
+import { renderInlineContent } from '../lib/inlineContent';
 
 export default function JournalModal({ 
   isOpen, 
@@ -318,7 +319,13 @@ export default function JournalModal({
                 <div className="space-y-4 text-xs sm:text-sm leading-relaxed opacity-90">
                   {currentArticle.content.map((p, idx) => (
                     <p key={idx} className="first-letter:text-2xl first-letter:font-bold first-letter:mr-0.5">
-                      {p}
+                      {renderInlineContent(p, {
+                        linkClassName: isSapphire
+                          ? 'underline underline-offset-2 decoration-amber-400/70 text-amber-300 hover:text-amber-200 font-semibold'
+                          : isEmerald
+                            ? 'underline underline-offset-2 decoration-emerald-400/70 text-emerald-300 hover:text-emerald-200 font-semibold'
+                            : 'underline underline-offset-2 decoration-amber-500/70 text-amber-800 hover:text-amber-950 font-semibold'
+                      })}
                     </p>
                   ))}
                 </div>

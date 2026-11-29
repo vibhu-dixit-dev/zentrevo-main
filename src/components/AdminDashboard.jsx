@@ -74,6 +74,7 @@ import { resolveIndiaCoordinates, INDIAN_STATES_LIST } from '../data/indiaCityGe
 import { resolveWorldCoordinates } from '../data/worldCityGeoResolver';
 import { supabase } from '../lib/supabaseClient';
 import { slugify, getBlogSlug, getDestinationSlug } from '../lib/seoRoutes';
+import { insertKeywordLink, normalizeHref } from '../lib/inlineContentCore';
 import {
   DEFAULT_EXCHANGE_RATES as DEFAULT_RATES,
   CURRENCY_SYMBOLS,
@@ -253,6 +254,13 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
   const [destImageInputMode, setDestImageInputMode] = useState('upload'); // 'upload' | 'url'
   const [isUploadingBlogImage, setIsUploadingBlogImage] = useState(false);
   const [isUploadingDestImage, setIsUploadingDestImage] = useState(false);
+  const blogContentTextareaRef = useRef(null);
+  const [storyKeywordLink, setStoryKeywordLink] = useState({
+    keyword: '',
+    url: '',
+    selectionStart: null,
+    selectionEnd: null
+  });
 
   // Partners CMS State
   const [partners, setPartners] = useState(getActivePartners);
@@ -518,61 +526,85 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
     const trimmed = newCategoryInput.trim();
     if (!trimmed) return;
     if (badgeCategories.some(c => c.toLowerCase() === trimmed.toLowerCase())) {
-      setToastMessage('Category already exists!');
-      setTimeout(() => setToastMessage(''), 3000);
+      showToast('Category already exists!', 'warning');
       return;
     }
+    const previous = badgeCategories;
     const updated = [...badgeCategories, trimmed];
-    setBadgeCategories(updated);
     setNewCategoryInput('');
-    await saveActiveCategories(updated);
-    setToastMessage(`Category "${trimmed}" added!`);
-    setTimeout(() => setToastMessage(''), 3000);
+    const result = await saveActiveCategories(updated);
+    if (result.cloudSaved) {
+      setBadgeCategories(updated);
+      showToast(`Category "${trimmed}" added • Cloud Synced`);
+    } else {
+      setBadgeCategories(previous);
+      showToast(result.message || `Category "${trimmed}" was NOT published — cloud sync failed.`, 'warning');
+    }
   };
 
   const handleSaveEditCategory = async (index) => {
     const trimmed = editingCatText.trim();
     if (!trimmed) return;
+    const previous = badgeCategories;
     const updated = [...badgeCategories];
     updated[index] = trimmed;
-    setBadgeCategories(updated);
     setEditingCatIndex(null);
     setEditingCatText('');
-    await saveActiveCategories(updated);
-    setToastMessage(`Category updated to "${trimmed}"!`);
-    setTimeout(() => setToastMessage(''), 3000);
+    const result = await saveActiveCategories(updated);
+    if (result.cloudSaved) {
+      setBadgeCategories(updated);
+      showToast(`Category updated to "${trimmed}" • Cloud Synced`);
+    } else {
+      setBadgeCategories(previous);
+      showToast(result.message || 'Category edit was NOT published — cloud sync failed.', 'warning');
+    }
   };
 
   const handleDeleteCategory = async (index) => {
     if (badgeCategories.length <= 1) {
-      setToastMessage('At least one category must remain.');
-      setTimeout(() => setToastMessage(''), 3000);
+      showToast('At least one category must remain.', 'warning');
       return;
     }
     const catName = badgeCategories[index];
+    const previous = badgeCategories;
     const updated = badgeCategories.filter((_, i) => i !== index);
-    setBadgeCategories(updated);
-    await saveActiveCategories(updated);
-    setToastMessage(`Category "${catName}" deleted.`);
-    setTimeout(() => setToastMessage(''), 3000);
+    const result = await saveActiveCategories(updated);
+    if (result.cloudSaved) {
+      setBadgeCategories(updated);
+      showToast(`Category "${catName}" deleted • Cloud Synced`);
+    } else {
+      setBadgeCategories(previous);
+      showToast(result.message || `Category "${catName}" was NOT deleted on cloud.`, 'warning');
+    }
   };
 
   const handleMoveCategory = async (index, direction) => {
     const target = index + direction;
     if (target < 0 || target >= badgeCategories.length) return;
+    const previous = badgeCategories;
     const updated = [...badgeCategories];
     const [moved] = updated.splice(index, 1);
     updated.splice(target, 0, moved);
-    setBadgeCategories(updated);
-    await saveActiveCategories(updated);
+    const result = await saveActiveCategories(updated);
+    if (result.cloudSaved) {
+      setBadgeCategories(updated);
+    } else {
+      setBadgeCategories(previous);
+      showToast(result.message || 'Category reorder was NOT published — cloud sync failed.', 'warning');
+    }
   };
 
   const handleResetCategories = async () => {
     if (window.confirm('Reset all categories to the 15 standard presets?')) {
-      setBadgeCategories([...DEFAULT_CATEGORIES]);
-      await saveActiveCategories([...DEFAULT_CATEGORIES]);
-      setToastMessage('Categories reset to 15 standard options.');
-      setTimeout(() => setToastMessage(''), 3000);
+      const previous = badgeCategories;
+      const result = await saveActiveCategories([...DEFAULT_CATEGORIES]);
+      if (result.cloudSaved) {
+        setBadgeCategories([...DEFAULT_CATEGORIES]);
+        showToast('Categories reset to 15 standard options • Cloud Synced');
+      } else {
+        setBadgeCategories(previous);
+        showToast(result.message || 'Category reset was NOT published — cloud sync failed.', 'warning');
+      }
     }
   };
 
@@ -1756,39 +1788,41 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
       } : t);
     }
 
-    setTrips(updatedTrips);
-    setIsModalOpen(false);
     setCatalogCloudState('syncing');
     const persistResult = await saveActiveDestinations(updatedTrips);
     setCatalogCloudState(persistResult.cloudSaved ? 'synced' : 'local');
     const actionLabel = isAdding ? `Created & published "${formData.title}"` : `Updated "${formData.title}"`;
     if (persistResult.cloudSaved) {
+      setTrips(updatedTrips);
+      setIsModalOpen(false);
       showToast(`${actionLabel} • Synced to Cloud • SEO notified`);
+      openSeoPreview({
+        title: formData.title,
+        slug: finalSlug,
+        kind: 'destination',
+        cloudSaved: true
+      });
     } else {
       showToast(
-        `${actionLabel} — NOT on cloud. View Source / Google will NOT see this card until cloud sync succeeds.`,
+        `NOT published — "${formData.title}" was NOT saved to cloud. Public visitors will not see this change. ${persistResult.message || ''}`.trim(),
         'warning'
       );
     }
-    openSeoPreview({
-      title: formData.title,
-      slug: finalSlug,
-      kind: 'destination',
-      cloudSaved: !!persistResult.cloudSaved
-    });
   };
 
   const handleDeleteTrip = async (id, title) => {
     if (window.confirm(`Are you sure you want to remove "${title}" from the public catalogue?`)) {
+      const previous = trips;
       const updatedTrips = trips.filter(t => t.id !== id);
-      setTrips(updatedTrips);
       setCatalogCloudState('syncing');
       const persistResult = await saveActiveDestinations(updatedTrips);
       setCatalogCloudState(persistResult.cloudSaved ? 'synced' : 'local');
       if (persistResult.cloudSaved) {
+        setTrips(updatedTrips);
         showToast(`Removed "${title}" • Cloud Updated`);
       } else {
-        showToast(`Removed "${title}" locally only — cloud catalog may still show it.`, 'warning');
+        setTrips(previous);
+        showToast(`NOT published — "${title}" was NOT removed from cloud. ${persistResult.message || ''}`.trim(), 'warning');
       }
     }
   };
@@ -1801,35 +1835,101 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
       slug: trip.slug ? `${trip.slug}-copy` : undefined
     };
     const updatedTrips = [copy, ...trips];
-    setTrips(updatedTrips);
     setCatalogCloudState('syncing');
     const persistResult = await saveActiveDestinations(updatedTrips);
     setCatalogCloudState(persistResult.cloudSaved ? 'synced' : 'local');
     if (persistResult.cloudSaved) {
+      setTrips(updatedTrips);
       showToast(`Duplicated "${trip.title}" • Cloud Synced • SEO notified`);
+      const dupSlug = copy.slug || getDestinationSlug(copy);
+      openSeoPreview({
+        title: copy.title,
+        slug: dupSlug,
+        kind: 'destination',
+        cloudSaved: true
+      });
     } else {
-      showToast(`Duplicated "${trip.title}" locally only — SEO/View Source will not see it yet.`, 'warning');
+      showToast(`NOT published — duplicate of "${trip.title}" was NOT saved to cloud.`, 'warning');
     }
-    const dupSlug = copy.slug || getDestinationSlug(copy);
-    openSeoPreview({
-      title: copy.title,
-      slug: dupSlug,
-      kind: 'destination',
-      cloudSaved: !!persistResult.cloudSaved
-    });
   };
 
   const handleResetTrips = async () => {
     if (window.confirm('Reset all itinerary cards to original curated catalog defaults? Any custom cards will be cleared.')) {
       setCatalogCloudState('syncing');
       const resetResult = await resetActiveDestinations();
-      setTrips(initialDestinations);
       setCatalogCloudState(resetResult.cloudReset ? 'synced' : 'local');
-      showToast(resetResult.cloudReset ? 'Restored default itinerary cards (Cloud & Local)' : 'Restored default itinerary cards');
+      if (resetResult.cloudReset) {
+        setTrips(initialDestinations);
+        showToast('Restored default itinerary cards • Cloud Synced');
+      } else {
+        showToast('Reset NOT published — cloud sync failed. Catalog unchanged for public visitors.', 'warning');
+      }
     }
   };
 
   // ─── BLOG / JOURNAL CMS HANDLERS ───────────────────────────────────────────
+  const resetStoryKeywordLink = () => {
+    setStoryKeywordLink({
+      keyword: '',
+      url: '',
+      selectionStart: null,
+      selectionEnd: null
+    });
+  };
+
+  const captureStorySelection = () => {
+    const el = blogContentTextareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    if (typeof start !== 'number' || typeof end !== 'number' || end <= start) return;
+    const selected = String(blogFormData.content || '').slice(start, end);
+    if (!selected.trim()) return;
+    setStoryKeywordLink((prev) => ({
+      ...prev,
+      keyword: selected,
+      selectionStart: start,
+      selectionEnd: end
+    }));
+  };
+
+  const handleInsertStoryKeywordLink = () => {
+    const keyword = String(storyKeywordLink.keyword || '').trim();
+    const url = String(storyKeywordLink.url || '').trim();
+    if (!keyword) {
+      showToast('Select or type a keyword from the story paragraphs first.');
+      return;
+    }
+    if (!url) {
+      showToast('Enter a URL to attach to that keyword.');
+      return;
+    }
+
+    const nextContent = insertKeywordLink(blogFormData.content, {
+      keyword,
+      url,
+      selectionStart: storyKeywordLink.selectionStart,
+      selectionEnd: storyKeywordLink.selectionEnd
+    });
+    setBlogFormData({ ...blogFormData, content: nextContent });
+    resetStoryKeywordLink();
+    showToast(`Linked “${keyword}” in the story.`);
+
+    // Restore focus near the inserted markdown
+    requestAnimationFrame(() => {
+      const el = blogContentTextareaRef.current;
+      if (!el) return;
+      el.focus();
+      const href = normalizeHref(url);
+      const markdown = `[${keyword}](${href})`;
+      const pos = nextContent.indexOf(markdown);
+      if (pos >= 0) {
+        const caret = pos + markdown.length;
+        el.setSelectionRange(caret, caret);
+      }
+    });
+  };
+
   const handleOpenAddBlogModal = () => {
     setBlogModalMode('add');
     setEditingArticleId(null);
@@ -1838,12 +1938,14 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
       slug: '',
       date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
     });
+    resetStoryKeywordLink();
     setIsBlogModalOpen(true);
   };
 
   const handleOpenEditBlogModal = (article) => {
     setBlogModalMode('edit');
     setEditingArticleId(article.id);
+    resetStoryKeywordLink();
     const contentText = Array.isArray(article.content) ? article.content.join('\n\n') : (article.content || '');
     const highlightsText = Array.isArray(article.highlights) ? article.highlights.join('\n') : (article.highlights || '');
     const links = Array.isArray(article.externalLinks)
@@ -1930,40 +2032,42 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
       updated = articles.map(a => a.id === editingArticleId ? { ...a, ...articlePayload } : a);
     }
 
-    setArticles(updated);
-    setIsBlogModalOpen(false);
     setBlogCloudState('syncing');
 
     const result = await saveActiveBlogArticles(updated);
     setBlogCloudState(result.cloudSaved ? 'synced' : 'local');
     const actionLabel = blogModalMode === 'add' ? `Published "${articlePayload.title}"` : `Updated "${articlePayload.title}"`;
     if (result.cloudSaved) {
+      setArticles(updated);
+      setIsBlogModalOpen(false);
       showToast(`${actionLabel} • Synced to Cloud • SEO notified`);
+      openSeoPreview({
+        title: articlePayload.title,
+        slug: finalSlug,
+        kind: 'journal',
+        cloudSaved: true
+      });
     } else {
       showToast(
-        `${actionLabel} — NOT on cloud. View Source / Google will NOT see this journal until cloud sync succeeds.`,
+        `NOT published — "${articlePayload.title}" was NOT saved to cloud. Public visitors will not see this change. ${result.message || ''}`.trim(),
         'warning'
       );
     }
-    openSeoPreview({
-      title: articlePayload.title,
-      slug: finalSlug,
-      kind: 'journal',
-      cloudSaved: !!result.cloudSaved
-    });
   };
 
   const handleDeleteBlog = async (id, title) => {
     if (window.confirm(`Are you sure you want to remove "${title}" from the Private Journal?`)) {
+      const previous = articles;
       const updated = articles.filter(a => a.id !== id);
-      setArticles(updated);
       setBlogCloudState('syncing');
       const result = await saveActiveBlogArticles(updated);
       setBlogCloudState(result.cloudSaved ? 'synced' : 'local');
       if (result.cloudSaved) {
+        setArticles(updated);
         showToast(`Removed "${title}" • Cloud Synced`);
       } else {
-        showToast(`Removed "${title}" locally only — cloud journal may still show it.`, 'warning');
+        setArticles(previous);
+        showToast(`NOT published — "${title}" was NOT removed from cloud.`, 'warning');
       }
     }
   };
@@ -1976,30 +2080,34 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
       slug: article.slug ? `${article.slug}-copy` : undefined
     };
     const updated = [copy, ...articles];
-    setArticles(updated);
     setBlogCloudState('syncing');
     const result = await saveActiveBlogArticles(updated);
     setBlogCloudState(result.cloudSaved ? 'synced' : 'local');
     if (result.cloudSaved) {
+      setArticles(updated);
       showToast(`Duplicated "${article.title}" • Cloud Synced • SEO notified`);
+      openSeoPreview({
+        title: copy.title,
+        slug: copy.slug || getBlogSlug(copy),
+        kind: 'journal',
+        cloudSaved: true
+      });
     } else {
-      showToast(`Duplicated "${article.title}" locally only — SEO/View Source will not see it yet.`, 'warning');
+      showToast(`NOT published — duplicate of "${article.title}" was NOT saved to cloud.`, 'warning');
     }
-    openSeoPreview({
-      title: copy.title,
-      slug: copy.slug || getBlogSlug(copy),
-      kind: 'journal',
-      cloudSaved: !!result.cloudSaved
-    });
   };
 
   const handleResetBlogs = async () => {
     if (window.confirm('Reset all Journal articles to original curated editorial defaults? Any custom articles will be restored.')) {
       setBlogCloudState('syncing');
       const result = await resetActiveBlogArticles();
-      setArticles(initialBlogArticles);
       setBlogCloudState(result.cloudReset ? 'synced' : 'local');
-      showToast(result.cloudReset ? 'Restored default Journal articles (Cloud & Local)' : 'Restored default Journal articles');
+      if (result.cloudReset) {
+        setArticles(initialBlogArticles);
+        showToast('Restored default Journal articles • Cloud Synced');
+      } else {
+        showToast('Reset NOT published — cloud sync failed. Public journal unchanged.', 'warning');
+      }
     }
   };
 
@@ -2055,57 +2163,64 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
       updated = [entry, ...partners];
     }
 
-    setPartners(updated);
-    setIsPartnerModalOpen(false);
     setPartnersCloudState('syncing');
     const result = await saveActivePartners(updated);
     setPartnersCloudState(result.cloudSaved ? 'synced' : 'local');
-    showToast(
-      result.cloudSaved
-        ? `${partnerModalMode === 'add' ? 'Added' : 'Updated'} "${entry.name}" • Cloud Synced`
-        : `${partnerModalMode === 'add' ? 'Added' : 'Updated'} "${entry.name}" locally only`,
-      result.cloudSaved ? 'success' : 'warning'
-    );
+    if (result.cloudSaved) {
+      setPartners(updated);
+      setIsPartnerModalOpen(false);
+      showToast(`${partnerModalMode === 'add' ? 'Added' : 'Updated'} "${entry.name}" • Cloud Synced`);
+    } else {
+      showToast(`NOT published — "${entry.name}" was NOT saved to cloud. ${result.message || ''}`.trim(), 'warning');
+    }
   };
 
   const handleDeletePartner = async (id, name) => {
     if (!window.confirm(`Remove partner "${name}" from the homepage carousel?`)) return;
+    const previous = partners;
     const updated = partners.filter((p) => p.id !== id);
-    setPartners(updated);
     setPartnersCloudState('syncing');
     const result = await saveActivePartners(updated);
     setPartnersCloudState(result.cloudSaved ? 'synced' : 'local');
-    showToast(
-      result.cloudSaved ? `Removed "${name}" • Cloud Synced` : `Removed "${name}" locally only`,
-      result.cloudSaved ? 'success' : 'warning'
-    );
+    if (result.cloudSaved) {
+      setPartners(updated);
+      showToast(`Removed "${name}" • Cloud Synced`);
+    } else {
+      setPartners(previous);
+      showToast(`NOT published — "${name}" was NOT removed from cloud.`, 'warning');
+    }
   };
 
   const handleMovePartner = async (index, direction) => {
     const nextIndex = index + direction;
     if (nextIndex < 0 || nextIndex >= partners.length) return;
+    const previous = partners;
     const updated = [...partners];
     const [item] = updated.splice(index, 1);
     updated.splice(nextIndex, 0, item);
-    setPartners(updated);
     setPartnersCloudState('syncing');
     const result = await saveActivePartners(updated);
     setPartnersCloudState(result.cloudSaved ? 'synced' : 'local');
-    showToast(
-      result.cloudSaved
-        ? `Reordered "${item.name}" • Homepage carousel updated`
-        : `Reordered "${item.name}" locally — carousel order updated on this device`,
-      result.cloudSaved ? 'success' : 'warning'
-    );
+    if (result.cloudSaved) {
+      setPartners(updated);
+      showToast(`Reordered "${item.name}" • Homepage carousel updated`);
+    } else {
+      setPartners(previous);
+      showToast(`NOT published — reorder of "${item.name}" was NOT saved to cloud.`, 'warning');
+    }
   };
 
   const handleResetPartners = async () => {
     if (!window.confirm('Reset all partners to the dummy curated defaults?')) return;
     setPartnersCloudState('syncing');
     const result = await resetActivePartners();
-    setPartners(initialPartners);
     setPartnersCloudState(result.cloudReset ? 'synced' : 'local');
-    showToast(result.cloudReset ? 'Restored default partners (Cloud & Local)' : 'Restored default partners');
+    if (result.cloudReset) {
+      setPartners(initialPartners);
+      showToast('Restored default partners • Cloud Synced');
+    } else {
+      showToast('Reset NOT published — cloud sync failed. Public partners unchanged.', 'warning');
+    }
   };
 
   return (
@@ -5819,18 +5934,75 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
               </div>
 
               {/* Row 6: Full Narrative Content */}
-              <div>
-                <label className="text-xs font-semibold text-stone-700 uppercase tracking-wider block mb-1.5">
+              <div className="space-y-3">
+                <label className="text-xs font-semibold text-stone-700 uppercase tracking-wider block">
                   Full Story Paragraphs (Separate each paragraph with an empty line / double Enter) *
                 </label>
                 <textarea
+                  ref={blogContentTextareaRef}
                   rows={8}
                   required
                   value={blogFormData.content}
                   onChange={(e) => setBlogFormData({ ...blogFormData, content: e.target.value })}
+                  onSelect={captureStorySelection}
+                  onMouseUp={captureStorySelection}
+                  onKeyUp={captureStorySelection}
                   placeholder={`As high-speed connectivity penetrates the furthest corners of the globe, true silence has emerged as the supreme luxury...\n\nIn the high reaches of Ladakh's Nubra Valley, our guests awake not to sirens or alerts, but to the gentle clinking of prayer wheels...\n\nOur expedition architects work directly with local families to secure access to ancient caravan tracks...`}
                   className="w-full bg-stone-50 border border-stone-300 rounded-2xl p-4 text-xs text-stone-900 focus:outline-none focus:border-stone-900 focus:bg-white transition-all font-medium leading-relaxed"
                 />
+
+                {/* Inline keyword linking helper */}
+                <div className="rounded-2xl border border-amber-200/80 bg-amber-50/40 p-3 sm:p-4 space-y-3">
+                  <div className="flex items-start gap-2">
+                    <Link2 className="w-3.5 h-3.5 text-amber-600 mt-0.5 shrink-0" />
+                    <div>
+                      <p className="text-xs font-semibold text-stone-800">
+                        Link a keyword in the story
+                      </p>
+                      <p className="text-[10px] text-stone-500 mt-0.5 leading-relaxed">
+                        Select any word or phrase in the paragraphs above, paste a URL, then click Attach Link.
+                        The keyword becomes a clickable link on the public journal page.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_auto] gap-2 items-start">
+                    <input
+                      type="text"
+                      value={storyKeywordLink.keyword}
+                      onChange={(e) => setStoryKeywordLink({
+                        ...storyKeywordLink,
+                        keyword: e.target.value,
+                        // Manual edits clear selection anchoring so we match by keyword text
+                        selectionStart: null,
+                        selectionEnd: null
+                      })}
+                      placeholder="Keyword (e.g. Diskit Monastery)"
+                      className="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-900 focus:outline-none focus:border-stone-900"
+                    />
+                    <input
+                      type="url"
+                      value={storyKeywordLink.url}
+                      onChange={(e) => setStoryKeywordLink({ ...storyKeywordLink, url: e.target.value })}
+                      placeholder="https://example.com/page"
+                      className="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-900 focus:outline-none focus:border-stone-900 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleInsertStoryKeywordLink}
+                      className="px-3 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider bg-stone-900 hover:bg-stone-800 text-white inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <Link2 className="w-3 h-3" />
+                      Attach Link
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-stone-400">
+                    Tip: you can also type links manually as{' '}
+                    <code className="bg-white/80 border border-stone-200 px-1 py-0.5 rounded text-stone-600">
+                      [keyword](https://url.com)
+                    </code>
+                    {' '}inside the paragraphs.
+                  </p>
+                </div>
               </div>
 
               {/* Row 7: Signature Highlights */}

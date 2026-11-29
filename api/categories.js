@@ -70,7 +70,11 @@ export default async function handler(req, res) {
     }
 
     if (!supabase) {
-      return res.status(200).json({ success: true, categories, source: 'local-only' });
+      return res.status(503).json({
+        success: false,
+        source: 'local-only',
+        message: 'Cloud is not configured — categories were NOT published for all users.'
+      });
     }
 
     try {

@@ -514,13 +514,8 @@ export const syncDestinationsFromCloud = async () => {
 
 export const saveActiveDestinations = async (newDestinations) => {
   if (typeof window === 'undefined') return { localSaved: false, cloudSaved: false };
-  try {
-    localStorage.setItem(STORAGE_KEY_DESTINATIONS, JSON.stringify(newDestinations));
-    window.dispatchEvent(new Event('zentrevo_destinations_updated'));
-  } catch (e) {
-    console.error('Failed to save active destinations locally:', e);
-  }
 
+  // Cloud-first: never leave admin-only local edits that public visitors cannot see.
   try {
     const res = await fetch('/api/destinations', {
       method: 'POST',
@@ -528,26 +523,25 @@ export const saveActiveDestinations = async (newDestinations) => {
       body: JSON.stringify({ destinations: newDestinations })
     });
     const data = await res.json().catch(() => ({}));
-    if (res.ok && data.success) {
-      try { localStorage.setItem(CLOUD_SYNC_FLAG_KEY, 'true'); } catch {}
-      return { localSaved: true, cloudSaved: true, source: data.source };
+    if (!(res.ok && data.success)) {
+      return { localSaved: false, cloudSaved: false, message: data.message || 'Cloud save failed' };
     }
-    return { localSaved: true, cloudSaved: false, message: data.message };
+    try {
+      localStorage.setItem(STORAGE_KEY_DESTINATIONS, JSON.stringify(newDestinations));
+      localStorage.setItem(CLOUD_SYNC_FLAG_KEY, 'true');
+      window.dispatchEvent(new Event('zentrevo_destinations_updated'));
+    } catch (e) {
+      console.error('Failed to mirror destinations to local cache after cloud save:', e);
+    }
+    return { localSaved: true, cloudSaved: true, source: data.source };
   } catch (e) {
-    console.warn('Cloud catalog persist fallback to local cache:', e?.message || e);
-    return { localSaved: true, cloudSaved: false, message: e?.message };
+    console.warn('Cloud destinations save failed:', e?.message || e);
+    return { localSaved: false, cloudSaved: false, message: e?.message };
   }
 };
 
 export const resetActiveDestinations = async () => {
   if (typeof window === 'undefined') return { localReset: false, cloudReset: false };
-  try {
-    localStorage.removeItem(STORAGE_KEY_DESTINATIONS);
-    localStorage.removeItem(CLOUD_SYNC_FLAG_KEY);
-    window.dispatchEvent(new Event('zentrevo_destinations_updated'));
-  } catch (e) {
-    console.error('Failed to reset active destinations locally:', e);
-  }
 
   try {
     const res = await fetch('/api/destinations', {
@@ -556,9 +550,19 @@ export const resetActiveDestinations = async () => {
       body: JSON.stringify({ action: 'reset' })
     });
     const data = await res.json().catch(() => ({}));
-    return { localReset: true, cloudReset: !!(res.ok && data.success), source: data.source };
+    const cloudReset = !!(res.ok && data.success);
+    if (cloudReset) {
+      try {
+        localStorage.removeItem(STORAGE_KEY_DESTINATIONS);
+        localStorage.removeItem(CLOUD_SYNC_FLAG_KEY);
+        window.dispatchEvent(new Event('zentrevo_destinations_updated'));
+      } catch (e) {
+        console.error('Failed to clear local destinations after cloud reset:', e);
+      }
+    }
+    return { localReset: cloudReset, cloudReset, source: data.source };
   } catch (e) {
-    return { localReset: true, cloudReset: false, message: e?.message };
+    return { localReset: false, cloudReset: false, message: e?.message };
   }
 };
 
@@ -683,13 +687,8 @@ export const syncBlogArticlesFromCloud = async () => {
 
 export const saveActiveBlogArticles = async (newArticles) => {
   if (typeof window === 'undefined') return { localSaved: false, cloudSaved: false };
-  try {
-    localStorage.setItem(STORAGE_KEY_BLOGS, JSON.stringify(newArticles));
-    window.dispatchEvent(new CustomEvent('zentrevo_blogs_updated', { detail: newArticles }));
-  } catch (e) {
-    console.error('Failed to save active blogs locally:', e);
-  }
 
+  // Cloud-first: journal edits must reach every public visitor, not just this browser.
   try {
     const res = await fetch('/api/blogs', {
       method: 'POST',
@@ -697,25 +696,24 @@ export const saveActiveBlogArticles = async (newArticles) => {
       body: JSON.stringify({ articles: newArticles })
     });
     const data = await res.json().catch(() => ({}));
-    if (res.ok && data.success) {
-      try { localStorage.setItem(CLOUD_SYNC_BLOGS_KEY, 'true'); } catch {}
-      return { localSaved: true, cloudSaved: true, source: data.source };
+    if (!(res.ok && data.success)) {
+      return { localSaved: false, cloudSaved: false, message: data.message || 'Cloud save failed' };
     }
-    return { localSaved: true, cloudSaved: false, message: data.message };
+    try {
+      localStorage.setItem(STORAGE_KEY_BLOGS, JSON.stringify(newArticles));
+      localStorage.setItem(CLOUD_SYNC_BLOGS_KEY, 'true');
+      window.dispatchEvent(new CustomEvent('zentrevo_blogs_updated', { detail: newArticles }));
+    } catch (e) {
+      console.error('Failed to mirror blogs to local cache after cloud save:', e);
+    }
+    return { localSaved: true, cloudSaved: true, source: data.source };
   } catch (e) {
-    console.warn('Cloud blogs persist fallback to local cache:', e?.message || e);
-    return { localSaved: true, cloudSaved: false, message: e?.message };
+    console.warn('Cloud blogs save failed:', e?.message || e);
+    return { localSaved: false, cloudSaved: false, message: e?.message };
   }
 };
 
 export const resetActiveBlogArticles = async () => {
-  if (typeof window !== 'undefined') {
-    try {
-      localStorage.removeItem(STORAGE_KEY_BLOGS);
-      localStorage.removeItem(CLOUD_SYNC_BLOGS_KEY);
-      window.dispatchEvent(new CustomEvent('zentrevo_blogs_updated', { detail: blogArticles }));
-    } catch {}
-  }
   try {
     const res = await fetch('/api/blogs', {
       method: 'POST',
@@ -723,8 +721,16 @@ export const resetActiveBlogArticles = async () => {
       body: JSON.stringify({ action: 'reset' })
     });
     const data = await res.json().catch(() => ({}));
-    return { localReset: true, cloudReset: !!(res.ok && data.success), source: data.source };
+    const cloudReset = !!(res.ok && data.success);
+    if (cloudReset && typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(STORAGE_KEY_BLOGS);
+        localStorage.removeItem(CLOUD_SYNC_BLOGS_KEY);
+        window.dispatchEvent(new CustomEvent('zentrevo_blogs_updated', { detail: blogArticles }));
+      } catch {}
+    }
+    return { localReset: cloudReset, cloudReset, source: data.source };
   } catch (e) {
-    return { localReset: true, cloudReset: false, message: e?.message };
+    return { localReset: false, cloudReset: false, message: e?.message };
   }
 };

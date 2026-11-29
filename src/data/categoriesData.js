@@ -50,26 +50,42 @@ export function getActiveCategories() {
   return [...DEFAULT_CATEGORIES];
 }
 
+/**
+ * Cloud-first save. localStorage is only updated after a real cloud write.
+ * Returns { cloudSaved, message?, source? } — never pretends local-only is success.
+ */
 export async function saveActiveCategories(categories) {
-  if (!Array.isArray(categories) || categories.length === 0) return false;
-  if (typeof window !== 'undefined') {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(categories));
-      window.dispatchEvent(new CustomEvent('zentrevo_categories_updated', { detail: categories }));
-    } catch {}
+  if (!Array.isArray(categories) || categories.length === 0) {
+    return { cloudSaved: false, message: 'Categories list cannot be empty.' };
   }
 
-  // Persist to cloud via /api/categories
   try {
     const res = await fetch('/api/categories', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ categories })
     });
-    return res.ok;
+    const data = await res.json().catch(() => ({}));
+    const cloudOk = !!(res.ok && data.success && data.source === 'cloud');
+    if (!cloudOk) {
+      return {
+        cloudSaved: false,
+        message: data.message || (data.source === 'local-only'
+          ? 'Cloud is not configured — categories were NOT published.'
+          : 'Failed to save categories to cloud.')
+      };
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(categories));
+        window.dispatchEvent(new CustomEvent('zentrevo_categories_updated', { detail: categories }));
+      } catch {}
+    }
+    return { cloudSaved: true, source: data.source };
   } catch (err) {
-    console.warn('Notice: categories saved locally; cloud sync failed:', err);
-    return false;
+    console.warn('Categories cloud save failed:', err);
+    return { cloudSaved: false, message: err?.message || 'Cloud sync failed' };
   }
 }
 

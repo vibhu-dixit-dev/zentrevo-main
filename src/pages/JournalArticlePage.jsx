@@ -18,6 +18,7 @@ import { getActiveBlogArticles } from '../data/travelData';
 import { getBlogSlug } from '../lib/seoRoutes';
 import { getLocalizedArticlesList, getLocalizedArticle } from '../i18n/localizedTravelData';
 import { useLanguage } from '../context/LanguageContext';
+import { renderInlineContent } from '../lib/inlineContent';
 
 export default function JournalArticlePage({
   article,
@@ -292,7 +293,13 @@ export default function JournalArticlePage({
               <div className="space-y-4 text-sm sm:text-[15px] leading-relaxed opacity-90">
                 {(Array.isArray(currentArticle.content) ? currentArticle.content : [currentArticle.content]).filter(Boolean).map((p, idx) => (
                   <p key={idx} className={idx === 0 ? 'first-letter:text-3xl first-letter:font-editorial first-letter:font-bold first-letter:mr-1 first-letter:float-left first-letter:leading-none' : ''}>
-                    {p}
+                    {renderInlineContent(p, {
+                      linkClassName: isSapphire
+                        ? 'underline underline-offset-2 decoration-amber-400/70 text-amber-300 hover:text-amber-200 font-semibold'
+                        : isEmerald
+                          ? 'underline underline-offset-2 decoration-emerald-400/70 text-emerald-300 hover:text-emerald-200 font-semibold'
+                          : 'underline underline-offset-2 decoration-amber-500/70 text-amber-800 hover:text-amber-950 font-semibold'
+                    })}
                   </p>
                 ))}
               </div>

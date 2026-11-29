@@ -3,6 +3,7 @@ import path from 'path';
 import { createClient } from '@supabase/supabase-js';
 import { blogArticles } from '../src/data/travelData.js';
 import { cloudDestinationsSnapshot } from '../src/data/cloudDestinationsSnapshot.js';
+import { formatInlineContentHtml } from '../src/lib/inlineContentCore.js';
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
@@ -290,7 +291,7 @@ export default async function handler(req, res) {
             ${article.image ? `<img src="${escapeHtml(article.image)}" alt="${escapeHtml(article.imageAlt || article.title)}" style="width: 100%; max-height: 480px; object-fit: cover; border-radius: 16px; margin-bottom: 24px;" />` : ''}
             ${article.pullQuote ? `<blockquote style="font-size: 1.15rem; font-style: italic; border-left: 3px solid #d97706; padding-left: 16px; margin: 24px 0; color: #44403c;">&ldquo;${escapeHtml(article.pullQuote)}&rdquo;</blockquote>` : ''}
             <div class="ssr-content" style="font-size: 16px; line-height: 1.75; color: #292524;">
-              ${paragraphs.map(p => `<p style="margin-bottom: 16px;">${escapeHtml(p)}</p>`).join('\n')}
+              ${paragraphs.map(p => `<p style="margin-bottom: 16px;">${formatInlineContentHtml(p)}</p>`).join('\n')}
             </div>
             ${linksHtml}
           </article>
