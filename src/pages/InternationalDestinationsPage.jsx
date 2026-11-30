@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Globe2, Send, ArrowLeft } from 'lucide-react';
+import { Search, ArrowLeft, Send } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { DestinationCarousel } from '../components/DestinationCarousel';
+import { DestinationCard } from '../components/DestinationCarousel';
 import { getActiveDestinations } from '../data/travelData';
 import { getLocalizedDestinationsList, ensureMissingTranslations } from '../i18n/localizedTravelData';
 import { useCurrency } from '../context/CurrencyContext';
@@ -26,6 +26,7 @@ export default function InternationalDestinationsPage({
   const isDark = isEmerald || isSapphire;
 
   const [destinationsList, setDestinationsList] = useState(getActiveDestinations);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -61,6 +62,28 @@ export default function InternationalDestinationsPage({
   const internationalDestinations = useMemo(() => {
     return localizedList.filter((d) => (d.region || 'international') === 'international');
   }, [localizedList]);
+
+  const filteredDestinations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return internationalDestinations;
+    return internationalDestinations.filter((d) => {
+      const haystack = [
+        d.title,
+        d.location,
+        d.state,
+        d.country,
+        d.region,
+        d.badge,
+        d.category,
+        d.description,
+        Array.isArray(d.highlights) ? d.highlights.join(' ') : ''
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [internationalDestinations, searchQuery]);
 
   return (
     <div className={`min-h-screen font-sans-clean transition-colors duration-500 ${
@@ -108,7 +131,7 @@ export default function InternationalDestinationsPage({
           <span className="font-semibold text-amber-500">{t('internationalPage.breadcrumbCurrent', 'International')}</span>
         </nav>
 
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 border-b pb-5 border-stone-200/40">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8 border-b pb-5 border-stone-200/40">
           <div>
             <h1 className={`font-editorial text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight ${
               isDark ? 'text-white' : 'text-stone-950'
@@ -125,6 +148,7 @@ export default function InternationalDestinationsPage({
 
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => onOpenInquiry('Custom Global Expedition')}
               className={`px-4 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all shadow-md flex items-center gap-2 cursor-pointer ${
                 isSapphire
@@ -140,42 +164,48 @@ export default function InternationalDestinationsPage({
           </div>
         </div>
 
-        <section id="international-grid" className="scroll-mt-24 mb-16">
-          <DestinationCarousel
-            id="international-destinations-carousel"
-            title={t('destinations.internationalFilter', 'International')}
-            subtitle={`${internationalDestinations.length} ${t('destinations.curatedJourneys', 'curated journeys')}`}
-            icon={Globe2}
-            items={internationalDestinations}
-            currentTheme={currentTheme}
-            onSelectDestination={onSelectDestination}
-            formatPrice={formatPrice}
-            t={t}
-          />
-        </section>
-
-        <section className={`rounded-3xl p-8 sm:p-12 border relative overflow-hidden mb-16 ${
+        <div className={`mb-6 sm:mb-8 rounded-2xl border px-4 py-3 flex items-center gap-3 ${
           isSapphire
-            ? 'bg-gradient-to-r from-[#0a1738] to-[#0c1f4e] border-amber-500/30 text-white'
+            ? 'bg-[#0c1a38]/80 border-amber-500/30'
             : isEmerald
-              ? 'bg-gradient-to-r from-[#08221b] to-[#0d3429] border-emerald-800/50 text-white'
-              : 'bg-gradient-to-r from-stone-900 to-stone-950 text-white border-stone-800 shadow-xl'
+              ? 'bg-[#0d2b23]/80 border-emerald-800/50'
+              : 'bg-white border-stone-200 shadow-sm'
         }`}>
-          <div className="relative z-10 max-w-3xl">
-            <h2 className="font-editorial text-2xl sm:text-4xl font-bold mb-4 leading-tight">
-              {t('internationalPage.commissionTitle', 'Seeking a Global Destination Not Listed Here?')}
-            </h2>
-            <p className="text-xs sm:text-sm text-stone-300 leading-relaxed mb-8 max-w-2xl">
-              {t('internationalPage.commissionSubtitle', 'Our expedition designers curate private worldwide itineraries — from the French Riviera and Patagonia to New Zealand fjords.')}
+          <Search className={`w-4 h-4 shrink-0 ${
+            isSapphire ? 'text-amber-400' : isEmerald ? 'text-emerald-400' : 'text-stone-500'
+          }`} />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('internationalPage.searchPlaceholder', 'Search international destinations...')}
+            className={`w-full bg-transparent text-sm outline-none placeholder:opacity-60 ${
+              isDark ? 'text-stone-100 placeholder:text-stone-400' : 'text-stone-900 placeholder:text-stone-400'
+            }`}
+            aria-label={t('internationalPage.searchPlaceholder', 'Search international destinations...')}
+          />
+        </div>
+
+        <section id="international-grid" className="scroll-mt-24 mb-10">
+          {filteredDestinations.length === 0 ? (
+            <p className={`text-sm text-center py-16 ${isDark ? 'text-stone-400' : 'text-stone-500'}`}>
+              {t('destinations.noResults', 'No journeys match your search.')}
             </p>
-            <button
-              onClick={() => onOpenInquiry('Custom Global Expedition Request')}
-              className="px-6 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-stone-950 font-extrabold transition-all shadow-lg shadow-amber-500/20 flex items-center gap-2 cursor-pointer"
-            >
-              <Send className="w-4 h-4" />
-              <span>{t('internationalPage.commissionBtn', 'Contact Us')}</span>
-            </button>
-          </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+              {filteredDestinations.map((item) => (
+                <DestinationCard
+                  key={item.id}
+                  item={item}
+                  currentTheme={currentTheme}
+                  onSelectDestination={onSelectDestination}
+                  formatPrice={formatPrice}
+                  t={t}
+                  fullWidth
+                />
+              ))}
+            </div>
+          )}
         </section>
       </main>
 

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { MapPin, Send, ArrowLeft } from 'lucide-react';
+import { Search, ArrowLeft, Send } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { DestinationCarousel } from '../components/DestinationCarousel';
+import { DestinationCard } from '../components/DestinationCarousel';
 import { getActiveDestinations } from '../data/travelData';
 import { getLocalizedDestinationsList, ensureMissingTranslations } from '../i18n/localizedTravelData';
 import { useCurrency } from '../context/CurrencyContext';
@@ -26,6 +26,7 @@ export default function NationalDestinationsPage({
   const isDark = isEmerald || isSapphire;
 
   const [destinationsList, setDestinationsList] = useState(getActiveDestinations);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -61,6 +62,28 @@ export default function NationalDestinationsPage({
   const nationalDestinations = useMemo(() => {
     return localizedList.filter((d) => (d.region || 'international') === 'national');
   }, [localizedList]);
+
+  const filteredDestinations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return nationalDestinations;
+    return nationalDestinations.filter((d) => {
+      const haystack = [
+        d.title,
+        d.location,
+        d.state,
+        d.country,
+        d.region,
+        d.badge,
+        d.category,
+        d.description,
+        Array.isArray(d.highlights) ? d.highlights.join(' ') : ''
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [nationalDestinations, searchQuery]);
 
   return (
     <div className={`min-h-screen font-sans-clean transition-colors duration-500 ${
@@ -108,7 +131,7 @@ export default function NationalDestinationsPage({
           <span className="font-semibold text-amber-500">{t('nationalPage.breadcrumbCurrent', 'National (India)')}</span>
         </nav>
 
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 border-b pb-5 border-stone-200/40">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8 border-b pb-5 border-stone-200/40">
           <div>
             <h1 className={`font-editorial text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight ${
               isDark ? 'text-white' : 'text-stone-950'
@@ -119,12 +142,13 @@ export default function NationalDestinationsPage({
             <p className={`text-xs sm:text-sm max-w-2xl mt-1.5 leading-relaxed ${
               isDark ? 'text-stone-300' : 'text-stone-600'
             }`}>
-              {t('nationalPage.subtitle', 'From high Himalayan frontier valleys and Kashmiri royal houseboats to Udaipur lake palaces and tranquil Kerala backwaters.')}
+              {t('nationalPage.subtitle', 'From high Himalayan passes and Kashmiri royal houseboats to Udaipur lake palaces and tranquil Kerala backwaters.')}
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => onOpenInquiry('Bespoke India Itinerary')}
               className={`px-4 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all shadow-md flex items-center gap-2 cursor-pointer ${
                 isSapphire
@@ -140,42 +164,48 @@ export default function NationalDestinationsPage({
           </div>
         </div>
 
-        <section id="national-grid" className="scroll-mt-24 mb-16">
-          <DestinationCarousel
-            id="national-destinations-carousel"
-            title={t('destinations.nationalFilter', 'National')}
-            subtitle={`${nationalDestinations.length} ${t('destinations.curatedJourneys', 'curated journeys')}`}
-            icon={MapPin}
-            items={nationalDestinations}
-            currentTheme={currentTheme}
-            onSelectDestination={onSelectDestination}
-            formatPrice={formatPrice}
-            t={t}
-          />
-        </section>
-
-        <section className={`rounded-3xl p-8 sm:p-12 border relative overflow-hidden mb-16 ${
+        <div className={`mb-6 sm:mb-8 rounded-2xl border px-4 py-3 flex items-center gap-3 ${
           isSapphire
-            ? 'bg-gradient-to-r from-[#0a1738] to-[#0c1f4e] border-amber-500/30 text-white'
+            ? 'bg-[#0c1a38]/80 border-amber-500/30'
             : isEmerald
-              ? 'bg-gradient-to-r from-[#08221b] to-[#0d3429] border-emerald-800/50 text-white'
-              : 'bg-gradient-to-r from-stone-900 to-stone-950 text-white border-stone-800 shadow-xl'
+              ? 'bg-[#0d2b23]/80 border-emerald-800/50'
+              : 'bg-white border-stone-200 shadow-sm'
         }`}>
-          <div className="relative z-10 max-w-3xl">
-            <h2 className="font-editorial text-2xl sm:text-4xl font-bold mb-4 leading-tight">
-              {t('nationalPage.commissionTitle', 'Looking for an Untouched Corner of India?')}
-            </h2>
-            <p className="text-xs sm:text-sm text-stone-300 leading-relaxed mb-8 max-w-2xl">
-              {t('nationalPage.commissionSubtitle', 'We design tailored private journeys across all 28 states — Kaziranga wildlife lodges, Spiti cliff retreats, or private Chettinad heritage mansions.')}
+          <Search className={`w-4 h-4 shrink-0 ${
+            isSapphire ? 'text-amber-400' : isEmerald ? 'text-emerald-400' : 'text-stone-500'
+          }`} />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('nationalPage.searchPlaceholder', 'Search national destinations...')}
+            className={`w-full bg-transparent text-sm outline-none placeholder:opacity-60 ${
+              isDark ? 'text-stone-100 placeholder:text-stone-400' : 'text-stone-900 placeholder:text-stone-400'
+            }`}
+            aria-label={t('nationalPage.searchPlaceholder', 'Search national destinations...')}
+          />
+        </div>
+
+        <section id="national-grid" className="scroll-mt-24 mb-10">
+          {filteredDestinations.length === 0 ? (
+            <p className={`text-sm text-center py-16 ${isDark ? 'text-stone-400' : 'text-stone-500'}`}>
+              {t('destinations.noResults', 'No journeys match your search.')}
             </p>
-            <button
-              onClick={() => onOpenInquiry('Bespoke India Custom Request')}
-              className="px-6 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-stone-950 font-extrabold transition-all shadow-lg shadow-amber-500/20 flex items-center gap-2 cursor-pointer"
-            >
-              <Send className="w-4 h-4" />
-              <span>{t('nationalPage.commissionBtn', 'Contact Us')}</span>
-            </button>
-          </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+              {filteredDestinations.map((item) => (
+                <DestinationCard
+                  key={item.id}
+                  item={item}
+                  currentTheme={currentTheme}
+                  onSelectDestination={onSelectDestination}
+                  formatPrice={formatPrice}
+                  t={t}
+                  fullWidth
+                />
+              ))}
+            </div>
+          )}
         </section>
       </main>
 

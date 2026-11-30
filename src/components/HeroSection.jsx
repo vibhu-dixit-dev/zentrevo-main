@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Search, MapPin, Calendar, Users, ArrowUpRight, ArrowRight, Play, ChevronDown, ChevronLeft, X } from 'lucide-react';
+import { Search, MapPin, Calendar, Users, ArrowUpRight, Play, ChevronDown, ChevronLeft, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { destinations, getActiveDestinations } from '../data/travelData';
 import { getLocalizedDestinationsList } from '../i18n/localizedTravelData';
@@ -179,37 +179,43 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
     return time > sTime && time < eTime;
   };
 
-  // Carousel slide for the cut-corner card in Template 3
-  const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
-  const [isHeroCardDismissed, setIsHeroCardDismissed] = useState(false);
+  // Background image carousel — ONLY inside the mountain hero box (5 slides)
+  const [bgSlideIndex, setBgSlideIndex] = useState(0);
 
-  const heroCuratedSlides = [
-    {
-      index: "01",
-      tag: t('hero.slideFirst', '(FIRST)'),
-      title: t('hero.slide1Title', 'Explore our curated list of must-visit destinations around the globe.'),
-      destination: t('hero.slide1Dest', 'Swiss Alpine Glacier Express'),
-      image: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=800&q=80"
-    },
-    {
-      index: "02",
-      tag: t('hero.slidePresent', '(PRESENT)'),
-      title: t('hero.slide2Title', 'Private cliffside villa retreats and yacht voyages along Amalfi clifftops.'),
-      destination: t('hero.slide2Dest', 'Amalfi Coast & Positano'),
-      image: "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80"
-    },
-    {
-      index: "03",
-      tag: t('hero.slideSignature', '(SIGNATURE)'),
-      title: t('hero.slide3Title', 'Dawn balloon ascents across the fairy chimney valleys of Cappadocia.'),
-      destination: t('hero.slide3Dest', 'Cappadocia Balloon Valley'),
-      image: "https://images.unsplash.com/photo-1527838832700-5059252407fa?auto=format&fit=crop&w=800&q=80"
-    }
-  ];
+  // Dedicated high-res hero slides only (catalog thumbs are too small and look blurry when stretched)
+  const heroBackgroundSlides = useMemo(
+    () => [
+      {
+        src: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?ixlib=rb-4.0.3&auto=format&fit=crop&w=2400&q=90',
+        alt: 'Kerala backwaters'
+      },
+      {
+        src: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?ixlib=rb-4.0.3&auto=format&fit=crop&w=2400&q=90',
+        alt: 'Bali temple at dusk'
+      },
+      {
+        src: 'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?ixlib=rb-4.0.3&auto=format&fit=crop&w=2400&q=90',
+        alt: 'Taj Mahal sunrise'
+      },
+      {
+        src: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=2400&q=90',
+        alt: 'Swiss alpine peaks'
+      },
+      {
+        src: 'https://images.unsplash.com/photo-1507608616759-54f48f0af0ee?ixlib=rb-4.0.3&auto=format&fit=crop&w=2400&q=90',
+        alt: 'Cappadocia hot air balloons'
+      }
+    ],
+    []
+  );
 
-  const handleNextSlide = () => {
-    setCurrentSlideIndex((prev) => (prev + 1) % heroCuratedSlides.length);
-  };
+  useEffect(() => {
+    if (heroBackgroundSlides.length <= 1) return undefined;
+    const timer = window.setInterval(() => {
+      setBgSlideIndex((prev) => (prev + 1) % heroBackgroundSlides.length);
+    }, 5500);
+    return () => window.clearInterval(timer);
+  }, [heroBackgroundSlides.length]);
 
   const handleSearchClick = () => {
     const trimmedQuery = searchQuery.trim();
@@ -230,13 +236,11 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
     }
   };
 
-  const currentSlide = heroCuratedSlides[currentSlideIndex];
-
   return (
     <section className="relative px-3 sm:px-6 lg:px-8 pt-2 pb-12">
       {/* Outer Framed Canvas (Without overflow-hidden on outer container so dropdown can extend outside freely) */}
       <div 
-        className={`relative max-w-7xl mx-auto rounded-[32px] sm:rounded-[40px] transition-all duration-700 border shadow-2xl ${
+        className={`relative max-w-7xl mx-auto rounded-[32px] sm:rounded-[40px] transition-all duration-700 border shadow-2xl min-h-[560px] sm:min-h-[640px] lg:min-h-[720px] flex flex-col ${
           isSapphire
             ? 'bg-[#0a142c] border-amber-500/30 text-white shadow-blue-950/50'
             : isEmerald 
@@ -244,59 +248,42 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
               : 'bg-stone-50 border-stone-200/90 text-stone-900 shadow-stone-300/40'
         }`}
       >
-        {/* Background Atmosphere (Clipped cleanly to rounded corners on its own layer) */}
-        <div className="absolute inset-0 rounded-[32px] sm:rounded-[40px] overflow-hidden pointer-events-none z-0">
-          {isSapphire ? (
-            /* Royal Sapphire Theme: Midnight Navy Gradient with Gold Star Atmosphere - Clearly visible coastal mountains */
-            <div className="absolute inset-0 z-0">
-              <div className="absolute inset-0 bg-gradient-to-b from-[#060e20]/75 via-[#0b1733]/60 to-[#040813]/85 z-10" />
-              <img 
-                src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80" 
-                alt="Zentrevo luxury tropical coast and ocean voyage for Indian travelers" 
-                fetchPriority="high"
+        {/* Background carousel — clipped to this mountain box only (5 high-res images) */}
+        <div className="absolute inset-0 rounded-[32px] sm:rounded-[40px] overflow-hidden pointer-events-none z-0" aria-hidden="true">
+          {heroBackgroundSlides.map((slide, index) => (
+            <div
+              key={`${slide.src}-${index}`}
+              className={`absolute inset-0 transition-opacity duration-[1200ms] ease-in-out ${
+                index === bgSlideIndex ? 'opacity-100' : 'opacity-0'
+              }`}
+            >
+              <img
+                src={slide.src}
+                alt=""
+                width={2400}
+                height={1350}
+                sizes="(max-width: 1280px) 100vw, 1280px"
+                fetchPriority={index === 0 ? 'high' : 'low'}
                 decoding="async"
-                className="w-full h-full object-cover opacity-55 filter saturate-130 contrast-110"
-              />
-              {/* Constellation navigation lines */}
-              <svg className="absolute inset-0 w-full h-full z-10 opacity-30 pointer-events-none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M 100,200 L 350,140 L 700,220 L 1100,100" fill="none" stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="4 6" />
-                <circle cx="350" cy="140" r="3" fill="#f59e0b" />
-                <circle cx="700" cy="220" r="3" fill="#f59e0b" />
-                <circle cx="1100" cy="100" r="4" fill="#fbbf24" />
-              </svg>
-            </div>
-          ) : isEmerald ? (
-            /* Emerald Theme: Deep forest atmospheric gradient & flight path - Clearly visible alpine peaks */
-            <div className="absolute inset-0 z-0">
-              <div className="absolute inset-0 bg-gradient-to-b from-[#0a241d]/75 via-[#0d2b23]/60 to-[#061813]/85 z-10" />
-              <img 
-                src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2000&q=80" 
-                alt="Zentrevo alpine expedition and scenic mountain panorama" 
-                fetchPriority="high"
-                decoding="async"
-                className="w-full h-full object-cover opacity-55 filter saturate-135 contrast-115"
-              />
-              <svg className="absolute inset-0 w-full h-full z-10 opacity-25 pointer-events-none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M 50,300 Q 400,100 800,280 T 1200,150" fill="none" stroke="#34d399" strokeWidth="2" strokeDasharray="6 6" />
-              </svg>
-            </div>
-          ) : (
-            /* Editorial Theme: Balanced misty mountain and pine forest backdrop */
-            <div className="absolute inset-0 z-0">
-              <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/55 to-stone-100/65 z-10" />
-              <img 
-                src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2000&q=80" 
-                alt="Zentrevo bespoke valley and mountain landscape itinerary" 
-                fetchPriority="high"
-                decoding="async"
-                className="w-full h-full object-cover opacity-45 filter grayscale contrast-105"
+                className="w-full h-full object-cover"
               />
             </div>
-          )}
+          ))}
+
+          {/* Soft theme tint only — keep photos colourful like TravelCart */}
+          <div
+            className={`absolute inset-0 z-10 ${
+              isSapphire
+                ? 'bg-gradient-to-b from-[#060e20]/45 via-[#0b1733]/25 to-[#040813]/70'
+                : isEmerald
+                  ? 'bg-gradient-to-b from-[#0a241d]/40 via-[#0d2b23]/20 to-[#061813]/70'
+                  : 'bg-gradient-to-b from-black/25 via-transparent to-black/55'
+            }`}
+          />
         </div>
 
-        {/* Inner Hero Content Grid */}
-        <div className="relative z-20 px-6 sm:px-12 lg:px-16 pt-10 sm:pt-14 pb-6 sm:pb-8">
+        {/* Inner Hero Content Grid — flex-1 keeps original tall box height without headline */}
+        <div className="relative z-20 flex-1 flex flex-col px-6 sm:px-12 lg:px-16 pt-10 sm:pt-14 pb-6 sm:pb-8">
           {/* Top Social Proof */}
           <div className="flex items-center justify-end mb-6 sm:mb-8">
             {/* Template 2 Proof Counter: One Planner • One WhatsApp Chat */}
@@ -316,186 +303,79 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
             </div>
           </div>
 
-          {/* Main Hero Header Headline */}
-          <div className="max-w-3xl">
-            {isSapphire ? (
-              /* Royal Sapphire Headline */
-              <>
-                <p className="text-amber-400 font-semibold tracking-widest text-xs uppercase mb-3 flex items-center gap-2">
-                  <span className="w-6 h-px bg-amber-400"></span>
-                  <span>{t('hero.sapphirePretitle', 'Prestige • Security • Heritage')}</span>
-                </p>
-                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.08] mb-6">
-                  {t('hero.sapphireHeading1', 'Your Journey To')} <br />
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-white">
-                    {t('hero.sapphireHeadingGrad', 'Timeless Prestige & Wonder')}
-                  </span>
-                </h1>
-                <p className="text-base sm:text-lg text-slate-300 max-w-xl font-normal leading-relaxed mb-8">
-                  {t('hero.sapphireDesc', 'Experience bespoke royal retreats, private aviation, and centuries of architectural grandeur curated with unshakeable confidence and trust.')}
-                </p>
-              </>
-            ) : isEmerald ? (
-              /* Breezio Style Headline */
-              <>
-                <p className="text-emerald-400 font-semibold tracking-widest text-xs uppercase mb-3 flex items-center gap-2">
-                  <span className="w-6 h-px bg-emerald-400"></span>
-                  <span>{t('hero.emeraldPretitle', 'Relax • Travel • Reconnect')}</span>
-                </p>
-                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.08] mb-6">
-                  {t('hero.emeraldHeading1', 'Your Journey To')} <br />
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-teal-200 to-white">
-                    {t('hero.emeraldHeadingGrad', 'Peace Begins Here')}
-                  </span>
-                </h1>
-                <p className="text-base sm:text-lg text-emerald-100/80 max-w-xl font-normal leading-relaxed mb-8">
-                  {t('hero.emeraldDesc', 'Plan your perfect escape with handpicked sanctuaries, private charters, and stress-free bespoke itineraries worldwide.')}
-                </p>
-              </>
-            ) : (
-              /* Travelio & Travel Style Editorial Headline */
-              <>
-                <h1 className="font-editorial text-4xl sm:text-6xl lg:text-7xl font-normal tracking-tight text-stone-900 leading-[1.12] mb-6 [text-wrap:balance]">
-                  {t('hero.editorialHeading1', "Your Journey To The World's")}{' '}
-                  <br className="hidden sm:inline" />
-                  <span className="inline-flex flex-wrap items-center">
-                    <span>{t('hero.editorialHeadingBest', 'Best')}</span>
-                    <span className="inline-flex items-center gap-2 align-middle mx-2 sm:mx-2.5 px-3.5 py-1 -translate-y-0.5 sm:-translate-y-1 rounded-full bg-stone-900/90 text-stone-100 text-xs sm:text-sm font-sans font-medium tracking-wide shadow-sm border border-amber-500/25">
-                      <span className="text-sm sm:text-base leading-none select-none" aria-hidden="true">🏔️</span>
-                      <span className="whitespace-nowrap">{t('hero.editorialBadge', 'World Heritage')}</span>
-                    </span>
-                    <span>{t('hero.editorialHeading2', 'Destinations')}</span>
-                  </span>
-                </h1>
-                <p className="text-base sm:text-lg text-stone-600 max-w-xl font-normal leading-relaxed mb-8">
-                  {t('hero.editorialDesc', 'Immerse yourself in authentic cultural wonders, alpine horizons, and private journeys designed with architectural perfection.')}
-                </p>
-              </>
-            )}
-
-            {/* CTAs */}
-            <div className="flex flex-wrap items-center gap-4">
-              <button 
-                onClick={onOpenInquiry}
-                className={`group inline-flex items-center gap-3 px-7 py-3.5 rounded-full text-sm font-semibold tracking-wide transition-all shadow-xl cursor-pointer ${
-                  isSapphire
-                    ? 'bg-gradient-to-r from-amber-400 to-amber-300 text-stone-950 hover:from-amber-300 hover:to-amber-200 hover:shadow-amber-500/30'
-                    : isEmerald
-                      ? 'bg-emerald-400 text-stone-950 hover:bg-emerald-300 hover:shadow-emerald-500/30'
-                      : 'bg-stone-950 text-white hover:bg-stone-800 hover:shadow-stone-900/30'
-                }`}
-              >
-                <span>{t('hero.planJourneyBtn')}</span>
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform group-hover:rotate-45 duration-300 ${
-                  isSapphire 
-                    ? 'bg-stone-950 text-amber-300' 
-                    : isEmerald 
-                      ? 'bg-stone-950 text-emerald-300' 
-                      : 'bg-white text-stone-950'
-                }`}>
-                  <ArrowUpRight className="w-4 h-4" />
-                </div>
-              </button>
-
-              <a 
-                href="#stories"
-                className={`inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full text-sm font-semibold transition-all border backdrop-blur-md ${
-                  isSapphire
-                    ? 'bg-[#091530]/60 border-amber-500/30 text-amber-200 hover:bg-[#0f214a]'
-                    : isEmerald
-                      ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-200 hover:bg-emerald-900/60'
-                      : 'bg-white/80 border-stone-300 text-stone-800 hover:bg-white hover:border-stone-400'
-                }`}
-              >
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                  isSapphire ? 'bg-amber-400/20 text-amber-400' : isEmerald ? 'bg-emerald-500/20 text-emerald-400' : 'bg-stone-200 text-stone-900'
-                }`}>
-                  <Play className="w-3 h-3 fill-current ml-0.5" />
-                </div>
-                <span>{t('hero.exploreDestinationsBtn')}</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Floating Chamfer Cut-Corner Card (Template 3 Signature Component) */}
-          {!isHeroCardDismissed && (
-            <div className="hidden lg:block absolute bottom-12 right-12 w-96 z-30 transition-all duration-300 animate-fadeIn">
-              <div 
-                className={`p-7 rounded-3xl transition-all duration-300 shadow-2xl relative border ${
-                  isSapphire
-                    ? 'bg-[#0c1a38]/95 border-amber-500/35 text-white backdrop-blur-xl'
-                    : isEmerald 
-                      ? 'bg-[#0f342a]/95 border-emerald-600/30 text-white backdrop-blur-xl' 
-                      : 'bg-white border-stone-200 text-stone-900 shadow-stone-300/60'
-                }`}
-                style={{
-                  clipPath: 'polygon(0 0, calc(100% - 36px) 0, 100% 36px, 100% 100%, 0 100%)'
-                }}
-              >
-                {/* Top-Right Dismiss Button */}
-                <button 
-                  onClick={() => setIsHeroCardDismissed(true)}
-                  className={`absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center transition-all hover:scale-110 cursor-pointer shadow-sm ${
-                    isSapphire 
-                      ? 'bg-white/10 hover:bg-white/25 text-stone-300 hover:text-white border border-white/10' 
-                      : isEmerald 
-                        ? 'bg-white/10 hover:bg-white/25 text-stone-300 hover:text-white border border-white/10' 
-                        : 'bg-stone-100 hover:bg-stone-200 text-stone-500 hover:text-stone-900 border border-stone-200/80'
-                  }`}
-                  title="Dismiss Card (reappears on page refresh)"
-                  aria-label="Dismiss Card"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-
-                <div className="flex items-center gap-2 mb-3">
-                  <span className={`text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 rounded-full ${
-                    isSapphire ? 'bg-amber-500/20 text-amber-300' : isEmerald ? 'bg-emerald-500/20 text-emerald-300' : 'bg-stone-100 text-stone-600'
-                  }`}>
-                    {currentSlide.destination}
-                  </span>
-                </div>
-
-                <p className="text-sm font-medium leading-snug mb-6 pr-6">
-                  "{currentSlide.title}"
-                </p>
-
-                <div className="flex items-center justify-between pt-4 border-t border-stone-200/20 text-xs font-mono tracking-wider">
-                  <div className="flex items-center gap-3">
-                    <span className={currentSlideIndex === 0 ? 'font-bold opacity-100' : (isSapphire || isEmerald ? 'text-stone-400 opacity-70' : 'text-stone-600 font-medium')}>
-                      {t('hero.slideFirst', '(FIRST)')}
-                    </span>
-                    <span className={currentSlideIndex !== 0 ? `font-bold opacity-100 ${isSapphire ? 'text-amber-400' : 'text-emerald-400'}` : (isSapphire || isEmerald ? 'text-stone-400 opacity-70' : 'text-stone-600 font-medium')}>
-                      {t('hero.slidePresent', '(PRESENT)')}
-                    </span>
-                  </div>
-                  
-                  {/* Bottom-Right Pagination Index & Next Slide Arrow */}
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-bold text-sm">{currentSlide.index}</span>
-                    <button 
-                      onClick={handleNextSlide}
-                      className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform hover:scale-110 cursor-pointer shadow-md ${
-                        isSapphire 
-                          ? 'bg-amber-400 text-stone-950 hover:bg-amber-300' 
-                          : isEmerald 
-                            ? 'bg-emerald-400 text-stone-950 hover:bg-emerald-300' 
-                            : 'bg-stone-950 text-white hover:bg-stone-800'
-                      }`}
-                      title="Next Featured Destination"
-                      aria-label="Next Featured Destination"
-                    >
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+          <h1 className="sr-only">
+            {t('hero.srTitle', 'Zentrevo curated journeys')}
+          </h1>
+          {/* Spacer keeps the tall hero box; CTAs sit above search with dots between */}
+          <div className="flex-1" aria-hidden="true" />
         </div>
 
-        {/* Integrated Quick Search Bar (Template 1 Travelio Bar) - Positioned safely inside the hero card */}
+        {/* CTAs (higher) → carousel dots → search bar */}
         <div className="relative z-30 px-4 sm:px-8 max-w-5xl mx-auto pb-8 sm:pb-10 search-dropdown-menu">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-4 sm:mb-5">
+            <button 
+              onClick={onOpenInquiry}
+              className={`group inline-flex items-center gap-3 px-7 py-3.5 rounded-full text-sm font-semibold tracking-wide transition-all shadow-xl cursor-pointer ${
+                isSapphire
+                  ? 'bg-gradient-to-r from-amber-400 to-amber-300 text-stone-950 hover:from-amber-300 hover:to-amber-200 hover:shadow-amber-500/30'
+                  : isEmerald
+                    ? 'bg-emerald-400 text-stone-950 hover:bg-emerald-300 hover:shadow-emerald-500/30'
+                    : 'bg-stone-950 text-white hover:bg-stone-800 hover:shadow-stone-900/30'
+              }`}
+            >
+              <span>{t('hero.planJourneyBtn')}</span>
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform group-hover:rotate-45 duration-300 ${
+                isSapphire 
+                  ? 'bg-stone-950 text-amber-300' 
+                  : isEmerald 
+                    ? 'bg-stone-950 text-emerald-300' 
+                    : 'bg-white text-stone-950'
+              }`}>
+                <ArrowUpRight className="w-4 h-4" />
+              </div>
+            </button>
+
+            <a 
+              href="#stories"
+              className={`inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full text-sm font-semibold transition-all border backdrop-blur-md ${
+                isSapphire
+                  ? 'bg-[#091530]/60 border-amber-500/30 text-amber-200 hover:bg-[#0f214a]'
+                  : isEmerald
+                    ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-200 hover:bg-emerald-900/60'
+                    : 'bg-white/90 border-white/70 text-stone-900 hover:bg-white'
+              }`}
+            >
+              <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                isSapphire ? 'bg-amber-400/20 text-amber-400' : isEmerald ? 'bg-emerald-500/20 text-emerald-400' : 'bg-stone-200 text-stone-900'
+              }`}>
+                <Play className="w-3 h-3 fill-current ml-0.5" />
+              </div>
+              <span>{t('hero.exploreDestinationsBtn')}</span>
+            </a>
+          </div>
+
+          {/* Carousel dots — between buttons and search bar */}
+          <div className="flex items-center justify-center gap-2 mb-5 sm:mb-6" role="tablist" aria-label="Hero background slides">
+            {heroBackgroundSlides.map((_, index) => (
+              <button
+                key={`hero-bg-dot-${index}`}
+                type="button"
+                onClick={() => setBgSlideIndex(index)}
+                aria-label={`Show background image ${index + 1}`}
+                aria-current={index === bgSlideIndex ? 'true' : undefined}
+                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                  index === bgSlideIndex
+                    ? isSapphire
+                      ? 'w-6 bg-amber-400'
+                      : isEmerald
+                        ? 'w-6 bg-emerald-400'
+                        : 'w-6 bg-white shadow-sm'
+                    : 'w-2 bg-white/50 hover:bg-white/80'
+                }`}
+              />
+            ))}
+          </div>
+
           <div 
             className={`rounded-3xl p-3 sm:p-4 shadow-2xl transition-all duration-300 border flex flex-col md:flex-row items-center gap-3 ${
             isSapphire

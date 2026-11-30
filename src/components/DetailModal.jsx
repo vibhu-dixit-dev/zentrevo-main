@@ -17,8 +17,9 @@ import { useCurrency } from '../context/CurrencyContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getLocalizedDestination } from '../i18n/localizedTravelData';
 import LiveWeatherWidget from './LiveWeatherWidget';
+import Footer from './Footer';
 
-export default function DetailModal({ destination, isOpen, onClose, onBookNow, currentTheme }) {
+export default function DetailModal({ destination, isOpen, onClose, onBookNow, currentTheme, onSelectTheme, onNavigate }) {
   const { formatPrice } = useCurrency();
   const { t, language } = useLanguage();
   const [copiedLink, setCopiedLink] = useState(false);
@@ -336,6 +337,12 @@ export default function DetailModal({ destination, isOpen, onClose, onBookNow, c
               </aside>
             </div>
           </div>
+
+          <Footer
+            currentTheme={currentTheme}
+            onSelectTheme={onSelectTheme}
+            onNavigate={onNavigate}
+          />
         </div>
 
         {/* Footer CTA */}

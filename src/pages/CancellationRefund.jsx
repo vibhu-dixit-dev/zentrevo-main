@@ -2,8 +2,14 @@ import React, { useEffect } from 'react';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { legalTranslations } from '../i18n/legalTranslations';
+import Footer from '../components/Footer';
 
-export default function CancellationRefund({ onNavigateHome, currentTheme = 'editorial' }) {
+export default function CancellationRefund({
+  onNavigateHome,
+  onNavigate,
+  onSelectTheme,
+  currentTheme = 'editorial'
+}) {
   const { language } = useLanguage();
   const lt = legalTranslations[language]?.refund || null;
   const backText = legalTranslations[language]?.backHome || "Back to Home";
@@ -179,6 +185,18 @@ export default function CancellationRefund({ onNavigateHome, currentTheme = 'edi
           </p>
         </section>
       </main>
+
+      <Footer
+        currentTheme={currentTheme}
+        onSelectTheme={onSelectTheme}
+        onNavigate={onNavigate || ((path) => {
+          if (path === '/' || path === '') onNavigateHome?.();
+          else if (typeof window !== 'undefined') {
+            window.history.pushState({}, '', path);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }
+        })}
+      />
     </div>
   );
 }

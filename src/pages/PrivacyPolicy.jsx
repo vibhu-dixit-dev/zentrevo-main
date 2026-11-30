@@ -2,8 +2,14 @@ import React, { useEffect } from 'react';
 import { ArrowLeft, Mail, MapPin } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { legalTranslations } from '../i18n/legalTranslations';
+import Footer from '../components/Footer';
 
-export default function PrivacyPolicy({ onNavigateHome, currentTheme = 'editorial' }) {
+export default function PrivacyPolicy({
+  onNavigateHome,
+  onNavigate,
+  onSelectTheme,
+  currentTheme = 'editorial'
+}) {
   const { language } = useLanguage();
   const lt = legalTranslations[language]?.privacy || null;
   const backText = legalTranslations[language]?.backHome || "Back to Home";
@@ -189,6 +195,18 @@ export default function PrivacyPolicy({ onNavigateHome, currentTheme = 'editoria
           </div>
         </section>
       </main>
+
+      <Footer
+        currentTheme={currentTheme}
+        onSelectTheme={onSelectTheme}
+        onNavigate={onNavigate || ((path) => {
+          if (path === '/' || path === '') onNavigateHome?.();
+          else if (typeof window !== 'undefined') {
+            window.history.pushState({}, '', path);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }
+        })}
+      />
     </div>
   );
 }

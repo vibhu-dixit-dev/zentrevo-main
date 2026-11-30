@@ -3,8 +3,14 @@ import { ArrowLeft, Compass, MapPin, Globe, BookOpen, ShieldCheck, FileText, Che
 import { getActiveDestinations, blogArticles, syncDestinationsFromCloud, syncBlogArticlesFromCloud } from '../data/travelData';
 import { getDestinationSlug, getBlogSlug } from '../lib/seoRoutes';
 import { useLanguage } from '../context/LanguageContext';
+import Footer from '../components/Footer';
 
-export default function SitemapPage({ onNavigateHome, onNavigate, currentTheme = 'editorial' }) {
+export default function SitemapPage({
+  onNavigateHome,
+  onNavigate,
+  onSelectTheme,
+  currentTheme = 'editorial'
+}) {
   const { t } = useLanguage();
   const [destinations, setDestinations] = useState(() => getActiveDestinations());
   const [blogs, setBlogs] = useState(() => blogArticles);
@@ -361,12 +367,17 @@ export default function SitemapPage({ onNavigateHome, onNavigate, currentTheme =
         </section>
       </main>
 
-      {/* Footer copyright */}
-      <footer className={`mt-16 py-8 border-t text-center text-xs text-stone-400 ${
-        isDark ? 'border-white/10 bg-black/40' : 'border-stone-200 bg-stone-100'
-      }`}>
-        <p>&copy; {new Date().getFullYear()} Zentrevo Luxury Travel. All rights reserved.</p>
-      </footer>
+      <Footer
+        currentTheme={currentTheme}
+        onSelectTheme={onSelectTheme}
+        onNavigate={onNavigate || ((path) => {
+          if (path === '/' || path === '') onNavigateHome?.();
+          else if (typeof window !== 'undefined') {
+            window.history.pushState({}, '', path);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }
+        })}
+      />
     </div>
   );
 }

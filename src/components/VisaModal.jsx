@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   X,
   CheckCircle,
@@ -8,9 +8,86 @@ import {
   FileText,
   CalendarDays,
   MessageCircle,
-  Plane
+  Search
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import Footer from './Footer';
+
+const VISA_STATUS = {
+  FREE: 'Visa-Free',
+  EVISA: 'E-Visa',
+  ARRIVAL: 'Visa on Arrival',
+  REQUIRED: 'Visa Required',
+  ETA: 'ETA Required'
+};
+
+const VISA_COUNTRY_FILTERS = ['All', 'Visa-Free', 'E-Visa', 'Visa on Arrival', 'Visa Required'];
+
+const VISA_COUNTRIES = [
+  { name: 'France', status: VISA_STATUS.FREE },
+  { name: 'Japan', status: VISA_STATUS.FREE },
+  { name: 'United States', status: VISA_STATUS.REQUIRED },
+  { name: 'United Kingdom', status: VISA_STATUS.REQUIRED },
+  { name: 'Turkey', status: VISA_STATUS.EVISA },
+  { name: 'Thailand', status: VISA_STATUS.ARRIVAL },
+  { name: 'UAE', status: VISA_STATUS.ARRIVAL },
+  { name: 'Vietnam', status: VISA_STATUS.EVISA },
+  { name: 'Singapore', status: VISA_STATUS.FREE },
+  { name: 'Indonesia', status: VISA_STATUS.ARRIVAL },
+  { name: 'Australia', status: VISA_STATUS.ETA },
+  { name: 'Canada', status: VISA_STATUS.REQUIRED },
+  { name: 'Spain', status: VISA_STATUS.FREE },
+  { name: 'Italy', status: VISA_STATUS.FREE },
+  { name: 'Germany', status: VISA_STATUS.FREE },
+  { name: 'Switzerland', status: VISA_STATUS.FREE },
+  { name: 'Greece', status: VISA_STATUS.FREE },
+  { name: 'Netherlands', status: VISA_STATUS.FREE },
+  { name: 'Brazil', status: VISA_STATUS.FREE },
+  { name: 'Argentina', status: VISA_STATUS.FREE },
+  { name: 'Mexico', status: VISA_STATUS.FREE },
+  { name: 'South Korea', status: VISA_STATUS.FREE },
+  { name: 'Malaysia', status: VISA_STATUS.FREE },
+  { name: 'Philippines', status: VISA_STATUS.FREE },
+  { name: 'New Zealand', status: VISA_STATUS.ETA },
+  { name: 'South Africa', status: VISA_STATUS.FREE },
+  { name: 'Kenya', status: VISA_STATUS.EVISA },
+  { name: 'Egypt', status: VISA_STATUS.ARRIVAL },
+  { name: 'Morocco', status: VISA_STATUS.FREE },
+  { name: 'Jordan', status: VISA_STATUS.ARRIVAL },
+  { name: 'Sri Lanka', status: VISA_STATUS.ETA },
+  { name: 'Maldives', status: VISA_STATUS.ARRIVAL },
+  { name: 'Nepal', status: VISA_STATUS.ARRIVAL },
+  { name: 'Bhutan', status: VISA_STATUS.REQUIRED },
+  { name: 'China', status: VISA_STATUS.REQUIRED },
+  { name: 'Russia', status: VISA_STATUS.REQUIRED },
+  { name: 'Cambodia', status: VISA_STATUS.EVISA },
+  { name: 'Laos', status: VISA_STATUS.ARRIVAL },
+  { name: 'Myanmar', status: VISA_STATUS.EVISA },
+  { name: 'India', status: VISA_STATUS.EVISA }
+];
+
+const getVisaStatusStyles = (status, isDark) => {
+  switch (status) {
+    case VISA_STATUS.FREE:
+      return isDark
+        ? 'bg-emerald-400/15 text-emerald-300'
+        : 'bg-emerald-50 text-emerald-700';
+    case VISA_STATUS.EVISA:
+      return isDark
+        ? 'bg-sky-400/15 text-sky-300'
+        : 'bg-sky-50 text-sky-700';
+    case VISA_STATUS.ARRIVAL:
+      return isDark
+        ? 'bg-amber-400/15 text-amber-300'
+        : 'bg-amber-50 text-amber-700';
+    case VISA_STATUS.ETA:
+    case VISA_STATUS.REQUIRED:
+    default:
+      return isDark
+        ? 'bg-rose-400/15 text-rose-300'
+        : 'bg-rose-50 text-rose-700';
+  }
+};
 
 const VISA_TYPES = [
   { id: 'schengen', label: 'Schengen', region: 'Europe', tone: 'from-sky-500 to-indigo-500' },
@@ -95,56 +172,42 @@ const FLOW_STEPS = [
   }
 ];
 
-const SKY_PLANES = [
-  { top: '7%', size: 28, duration: '14s', delay: '-2s', dir: 'ltr' },
-  { top: '16%', size: 22, duration: '18s', delay: '-7s', dir: 'rtl' },
-  { top: '27%', size: 32, duration: '16s', delay: '-4s', dir: 'ltr' },
-  { top: '38%', size: 20, duration: '20s', delay: '-11s', dir: 'rtl' },
-  { top: '49%', size: 26, duration: '15s', delay: '-1s', dir: 'ltr' },
-  { top: '61%', size: 18, duration: '19s', delay: '-9s', dir: 'rtl' },
-  { top: '72%', size: 30, duration: '17s', delay: '-5s', dir: 'ltr' },
-  { top: '83%', size: 24, duration: '21s', delay: '-13s', dir: 'rtl' }
-];
-
-function PlaneSky({ isDark }) {
-  return (
-    <div
-      className={`visa-plane-sky ${isDark ? 'visa-plane-sky--dark' : 'visa-plane-sky--light'}`}
-      aria-hidden="true"
-    >
-      {SKY_PLANES.map((plane, index) => (
-        <span
-          key={index}
-          className={`visa-plane ${plane.dir === 'ltr' ? 'visa-plane--ltr' : 'visa-plane--rtl'}`}
-          style={{
-            top: plane.top,
-            animationDuration: plane.duration,
-            animationDelay: plane.delay
-          }}
-        >
-          <Plane
-            width={plane.size}
-            height={plane.size}
-            strokeWidth={1.75}
-            absoluteStrokeWidth
-          />
-        </span>
-      ))}
-    </div>
-  );
-}
-
 export default function VisaModal({
   isOpen,
   onClose,
   onGoAhead,
-  currentTheme = 'editorial'
+  currentTheme = 'editorial',
+  onSelectTheme,
+  onNavigate
 }) {
   const { t } = useLanguage();
   const isEmerald = currentTheme === 'emerald';
   const isSapphire = currentTheme === 'sapphire';
   const isDark = isEmerald || isSapphire;
   const [activeVisa, setActiveVisa] = useState(0);
+  const [countryQuery, setCountryQuery] = useState('');
+  const [countryFilter, setCountryFilter] = useState('All');
+
+  const filteredCountries = useMemo(() => {
+    const q = countryQuery.trim().toLowerCase();
+    return VISA_COUNTRIES.filter((country) => {
+      const matchesQuery = !q || country.name.toLowerCase().includes(q);
+      const matchesFilter =
+        countryFilter === 'All' ||
+        country.status === countryFilter ||
+        (countryFilter === 'Visa Required' &&
+          (country.status === VISA_STATUS.REQUIRED || country.status === VISA_STATUS.ETA));
+      return matchesQuery && matchesFilter;
+    });
+  }, [countryQuery, countryFilter]);
+
+  const handleCountryClick = (countryName) => {
+    if (typeof onGoAhead === 'function') {
+      onGoAhead(countryName);
+    } else if (typeof onNavigate === 'function') {
+      onNavigate('/contact');
+    }
+  };
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -190,8 +253,6 @@ export default function VisaModal({
       aria-label={t('visaModal.title', 'Visa Guidance & Document Support')}
     >
       <div className={`relative w-full h-full overflow-hidden flex flex-col ${pageBg}`}>
-        <PlaneSky isDark={isDark} />
-
         <button
           onClick={onClose}
           aria-label="Close visa assistance"
@@ -205,9 +266,9 @@ export default function VisaModal({
         </button>
 
         <div className="relative z-10 overflow-y-auto flex-1">
-          <div className="mx-auto w-full max-w-3xl px-5 sm:px-8 py-8 sm:py-10 space-y-8">
+          <div className="mx-auto w-full max-w-6xl px-5 sm:px-8 py-8 sm:py-10 space-y-8">
             {/* Hero */}
-            <section className="visa-fade-up space-y-5">
+            <section className="visa-fade-up space-y-5 max-w-3xl mx-auto w-full">
               <header className="max-w-2xl space-y-3 pr-10">
                 <p className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${
                   isDark ? 'text-stone-400' : 'text-stone-500'
@@ -249,7 +310,7 @@ export default function VisaModal({
             </section>
 
             {/* Visa types */}
-            <section className="visa-fade-up space-y-3" style={{ animationDelay: '80ms' }}>
+            <section className="visa-fade-up space-y-3 max-w-3xl mx-auto w-full" style={{ animationDelay: '80ms' }}>
               <h2 className={`text-[11px] font-semibold uppercase tracking-[0.16em] ${
                 isDark ? 'text-stone-400' : 'text-stone-500'
               }`}>
@@ -287,7 +348,7 @@ export default function VisaModal({
 
             {/* Quiet policy note */}
             <aside
-              className={`visa-fade-up pl-4 sm:pl-5 border-l-2 ${
+              className={`visa-fade-up pl-4 sm:pl-5 border-l-2 max-w-3xl mx-auto w-full ${
                 isDark ? 'border-amber-400/50' : 'border-stone-900'
               }`}
               style={{ animationDelay: '120ms' }}
@@ -304,6 +365,113 @@ export default function VisaModal({
                 )}
               </p>
             </aside>
+
+            {/* Visa requirements by country */}
+            <section className="visa-fade-up space-y-6" style={{ animationDelay: '140ms' }}>
+              <header className="text-center space-y-2">
+                <p className={`font-editorial text-sm italic ${
+                  isDark ? 'text-stone-400' : 'text-stone-500'
+                }`}>
+                  {t('visaModal.searchByDestination', 'Search by Destination')}
+                </p>
+                <h2 className={`font-editorial text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight ${
+                  isDark ? 'text-white' : 'text-stone-950'
+                }`}>
+                  {t('visaModal.requirementsTitle', 'Visa Requirements by Country')}
+                </h2>
+              </header>
+
+              <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+                <div className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 w-full lg:max-w-xs ${
+                  isSapphire
+                    ? 'bg-[#0c1a38]/80 border-amber-500/30'
+                    : isEmerald
+                      ? 'bg-[#0d2b23]/80 border-emerald-800/50'
+                      : 'bg-white border-stone-200 shadow-sm'
+                }`}>
+                  <Search className={`w-4 h-4 shrink-0 ${
+                    isSapphire ? 'text-amber-400' : isEmerald ? 'text-emerald-400' : 'text-stone-400'
+                  }`} />
+                  <input
+                    type="search"
+                    value={countryQuery}
+                    onChange={(e) => setCountryQuery(e.target.value)}
+                    placeholder={t('visaModal.searchCountryPlaceholder', 'Search a country...')}
+                    className={`w-full bg-transparent text-sm outline-none placeholder:opacity-60 ${
+                      isDark ? 'text-stone-100 placeholder:text-stone-400' : 'text-stone-900 placeholder:text-stone-400'
+                    }`}
+                    aria-label={t('visaModal.searchCountryPlaceholder', 'Search a country...')}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {VISA_COUNTRY_FILTERS.map((filter) => {
+                    const isActive = countryFilter === filter;
+                    return (
+                      <button
+                        key={filter}
+                        type="button"
+                        onClick={() => setCountryFilter(filter)}
+                        className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                          isActive
+                            ? isSapphire
+                              ? 'bg-amber-400 text-stone-950 border-amber-300'
+                              : isEmerald
+                                ? 'bg-emerald-400 text-stone-950 border-emerald-300'
+                                : 'bg-stone-900 text-white border-stone-900'
+                            : isDark
+                              ? 'bg-transparent text-stone-300 border-white/15 hover:border-white/30'
+                              : 'bg-white text-stone-600 border-stone-200 hover:border-stone-400'
+                        }`}
+                      >
+                        {filter}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {filteredCountries.length === 0 ? (
+                <p className={`text-sm text-center py-10 ${isDark ? 'text-stone-400' : 'text-stone-500'}`}>
+                  {t('visaModal.noCountryResults', 'No countries match your search.')}
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                  {filteredCountries.map((country) => (
+                    <button
+                      key={country.name}
+                      type="button"
+                      onClick={() => handleCountryClick(country.name)}
+                      className={`group flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left transition-all cursor-pointer hover:-translate-y-0.5 ${
+                        isSapphire
+                          ? 'bg-[#0c1a38]/70 border-amber-500/20 hover:border-amber-400/50'
+                          : isEmerald
+                            ? 'bg-[#0d2b23]/70 border-emerald-800/40 hover:border-emerald-500/50'
+                            : 'bg-white border-stone-200 hover:border-stone-300 shadow-sm hover:shadow-md'
+                      }`}
+                    >
+                      <span className={`text-sm font-bold truncate ${
+                        isDark ? 'text-white' : 'text-stone-950'
+                      }`}>
+                        {country.name}
+                      </span>
+                      <span className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap ${
+                        getVisaStatusStyles(country.status, isDark)
+                      }`}>
+                        {country.status}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <p className={`text-[11px] text-center ${isDark ? 'text-stone-500' : 'text-stone-400'}`}>
+                {t(
+                  'visaModal.countryClickHint',
+                  'Select a country to continue to the contact form for tailored visa guidance.'
+                )}
+              </p>
+            </section>
 
             {/* Picture moments */}
             <section className="visa-fade-up space-y-3" style={{ animationDelay: '160ms' }}>
@@ -444,6 +612,12 @@ export default function VisaModal({
               </p>
             </div>
           </div>
+
+          <Footer
+            currentTheme={currentTheme}
+            onSelectTheme={onSelectTheme}
+            onNavigate={onNavigate}
+          />
         </div>
 
         <div className={`relative z-10 p-4 sm:p-5 border-t shrink-0 ${

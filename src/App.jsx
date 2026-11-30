@@ -260,18 +260,24 @@ export default function App() {
   }, []);
 
   // Go Ahead on Visa modal: preselects service and smoothly scrolls to contact inquiry form
-  const handleVisaGoAhead = useCallback(() => {
+  const handleVisaGoAhead = useCallback((countryName) => {
     setIsVisaModalOpen(false);
-    setPreselectedDestination('Visa Guidance & Document Support');
+    setPreselectedDestination(
+      countryName
+        ? `Visa Guidance — ${countryName}`
+        : 'Visa Guidance & Document Support'
+    );
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/');
-      setCurrentPath('/');
+      window.history.pushState({}, '', '/contact');
+      setCurrentPath('/contact');
     }
     resetDocumentSeo();
-    const el = document.getElementById('inquiry');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
+    setTimeout(() => {
+      const el = document.getElementById('inquiry');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 120);
   }, []);
 
   // Sync route path with state on load & popstate (Back/Forward buttons)
@@ -487,6 +493,20 @@ export default function App() {
     };
   }, [syncRouteWithModal]);
 
+  const handleSelectTheme = (themeName) => {
+    setCurrentTheme(themeName);
+    try {
+      localStorage.setItem('zentrevo_theme', themeName);
+    } catch {}
+  };
+
+  const handleScrollToInquiry = () => {
+    const el = document.getElementById('inquiry');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const isAdminRoute = 
     currentPath.startsWith('/admin') || 
     (typeof window !== 'undefined' && window.location.hash === '#admin');
@@ -495,21 +515,36 @@ export default function App() {
   if (currentPath === '/privacy-policy' || currentPath === '/privacy-policy/') {
     return (
       <Suspense fallback={<RouteFallback currentTheme={currentTheme} />}>
-        <PrivacyPolicy onNavigateHome={() => navigateTo('/')} currentTheme={currentTheme} />
+        <PrivacyPolicy
+          onNavigateHome={() => navigateTo('/')}
+          onNavigate={navigateTo}
+          onSelectTheme={handleSelectTheme}
+          currentTheme={currentTheme}
+        />
       </Suspense>
     );
   }
   if (currentPath === '/terms-of-service' || currentPath === '/terms-of-service/') {
     return (
       <Suspense fallback={<RouteFallback currentTheme={currentTheme} />}>
-        <TermsOfService onNavigateHome={() => navigateTo('/')} currentTheme={currentTheme} />
+        <TermsOfService
+          onNavigateHome={() => navigateTo('/')}
+          onNavigate={navigateTo}
+          onSelectTheme={handleSelectTheme}
+          currentTheme={currentTheme}
+        />
       </Suspense>
     );
   }
   if (currentPath === '/cancellation-and-refund' || currentPath === '/cancellation-and-refund/') {
     return (
       <Suspense fallback={<RouteFallback currentTheme={currentTheme} />}>
-        <CancellationRefund onNavigateHome={() => navigateTo('/')} currentTheme={currentTheme} />
+        <CancellationRefund
+          onNavigateHome={() => navigateTo('/')}
+          onNavigate={navigateTo}
+          onSelectTheme={handleSelectTheme}
+          currentTheme={currentTheme}
+        />
       </Suspense>
     );
   }
@@ -524,6 +559,7 @@ export default function App() {
         <SitemapPage 
           onNavigateHome={() => navigateTo('/')} 
           onNavigate={navigateTo}
+          onSelectTheme={handleSelectTheme}
           currentTheme={currentTheme} 
         />
       </Suspense>
@@ -544,20 +580,6 @@ export default function App() {
       </Suspense>
     );
   }
-
-  const handleSelectTheme = (themeName) => {
-    setCurrentTheme(themeName);
-    try {
-      localStorage.setItem('zentrevo_theme', themeName);
-    } catch {}
-  };
-
-  const handleScrollToInquiry = () => {
-    const el = document.getElementById('inquiry');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
 
   const handleBookNowFromModal = (dest) => {
     if (dest) {
@@ -701,6 +723,8 @@ export default function App() {
               onClose={handleCloseVisaModal}
               onGoAhead={handleVisaGoAhead}
               currentTheme={currentTheme}
+              onSelectTheme={handleSelectTheme}
+              onNavigate={navigateTo}
             />
           </Suspense>
         )}
@@ -750,6 +774,8 @@ export default function App() {
               onClose={handleCloseVisaModal}
               onGoAhead={handleVisaGoAhead}
               currentTheme={currentTheme}
+              onSelectTheme={handleSelectTheme}
+              onNavigate={navigateTo}
             />
           </Suspense>
         )}
@@ -801,6 +827,8 @@ export default function App() {
               onClose={handleCloseDestinationModal}
               onBookNow={handleBookNowFromModal}
               currentTheme={currentTheme}
+              onSelectTheme={handleSelectTheme}
+              onNavigate={navigateTo}
             />
           </Suspense>
         )}
@@ -813,6 +841,8 @@ export default function App() {
               onClose={handleCloseVisaModal}
               onGoAhead={handleVisaGoAhead}
               currentTheme={currentTheme}
+              onSelectTheme={handleSelectTheme}
+              onNavigate={navigateTo}
             />
           </Suspense>
         )}
@@ -865,6 +895,8 @@ export default function App() {
               onClose={handleCloseDestinationModal}
               onBookNow={handleBookNowFromModal}
               currentTheme={currentTheme}
+              onSelectTheme={handleSelectTheme}
+              onNavigate={navigateTo}
             />
           </Suspense>
         )}
@@ -877,6 +909,8 @@ export default function App() {
               onClose={handleCloseVisaModal}
               onGoAhead={handleVisaGoAhead}
               currentTheme={currentTheme}
+              onSelectTheme={handleSelectTheme}
+              onNavigate={navigateTo}
             />
           </Suspense>
         )}
@@ -979,6 +1013,8 @@ export default function App() {
             onClose={handleCloseDestinationModal}
             onBookNow={handleBookNowFromModal}
             currentTheme={currentTheme}
+            onSelectTheme={handleSelectTheme}
+            onNavigate={navigateTo}
           />
         </Suspense>
       )}
@@ -991,6 +1027,8 @@ export default function App() {
             onClose={handleCloseVisaModal}
             onGoAhead={handleVisaGoAhead}
             currentTheme={currentTheme}
+            onSelectTheme={handleSelectTheme}
+            onNavigate={navigateTo}
           />
         </Suspense>
       )}

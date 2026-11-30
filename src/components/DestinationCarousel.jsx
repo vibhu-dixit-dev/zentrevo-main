@@ -1,7 +1,7 @@
 ﻿import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ArrowUpRight, Star, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
 
-export function DestinationCard({ item, currentTheme, onSelectDestination, formatPrice, t, onHoverChange }) {
+export function DestinationCard({ item, currentTheme, onSelectDestination, formatPrice, t, onHoverChange, fullWidth = false }) {
   const isEmerald = currentTheme === 'emerald';
   const isSapphire = currentTheme === 'sapphire';
   const isEditorial = currentTheme === 'editorial';
@@ -21,7 +21,11 @@ export function DestinationCard({ item, currentTheme, onSelectDestination, forma
       onBlurCapture={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) onHoverChange?.(false);
       }}
-      className={`group shrink-0 w-[min(78vw,250px)] sm:w-[270px] lg:w-[290px] snap-start rounded-2xl overflow-hidden border transition-all duration-500 flex flex-col justify-between shadow-sm hover:shadow-xl hover:-translate-y-1.5 ${
+      className={`group rounded-2xl overflow-hidden border transition-all duration-500 flex flex-col justify-between shadow-sm hover:shadow-xl hover:-translate-y-1.5 ${
+        fullWidth
+          ? 'w-full h-full'
+          : 'shrink-0 w-[min(78vw,250px)] sm:w-[270px] lg:w-[290px] snap-start'
+      } ${
         isSapphire
           ? 'bg-[#0c1a38] border-amber-500/30 text-white hover:border-amber-400/60 shadow-blue-950/40'
           : isEmerald
@@ -320,12 +324,20 @@ export function DestinationCarousel({
     <div id={id} className="relative scroll-mt-28">
       <div className="flex items-end justify-between gap-4 mb-4 px-1">
         <div>
-          <div className={`inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] mb-1.5 ${
-            isSapphire ? 'text-amber-300' : isEmerald ? 'text-emerald-300' : 'text-stone-500'
-          }`}>
-            <Icon className="w-3.5 h-3.5" />
-            <span>{subtitle}</span>
-          </div>
+          {subtitle ? (
+            <div className={`inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] mb-1.5 ${
+              isSapphire ? 'text-amber-300' : isEmerald ? 'text-emerald-300' : 'text-stone-500'
+            }`}>
+              <Icon className="w-3.5 h-3.5" />
+              <span>{subtitle}</span>
+            </div>
+          ) : (
+            <div className={`inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] mb-1.5 ${
+              isSapphire ? 'text-amber-300' : isEmerald ? 'text-emerald-300' : 'text-stone-500'
+            }`}>
+              <Icon className="w-3.5 h-3.5" />
+            </div>
+          )}
           <h3 className={`${isEditorial ? 'font-editorial font-normal' : 'font-sans font-bold'} text-xl sm:text-2xl tracking-tight ${
             isSapphire || isEmerald ? 'text-stone-100' : 'text-stone-900'
           }`}>

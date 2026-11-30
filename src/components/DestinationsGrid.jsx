@@ -154,7 +154,6 @@ export default function DestinationsGrid({
           <DestinationCarousel
             id="destinations-national"
             title={t('destinations.nationalFilter', 'National')}
-            subtitle={`${nationalDestinations.length} ${t('destinations.curatedJourneys', 'curated journeys')}`}
             icon={MapPin}
             items={nationalDestinations}
             currentTheme={currentTheme}
@@ -166,7 +165,6 @@ export default function DestinationsGrid({
           <DestinationCarousel
             id="destinations-international"
             title={t('destinations.internationalFilter', 'International')}
-            subtitle={`${internationalDestinations.length} ${t('destinations.curatedJourneys', 'curated journeys')}`}
             icon={Globe2}
             items={internationalDestinations}
             currentTheme={currentTheme}
