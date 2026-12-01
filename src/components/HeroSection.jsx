@@ -237,10 +237,10 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
   };
 
   return (
-    <section className="relative px-3 sm:px-6 lg:px-8 pt-2 pb-12">
+    <section className="relative px-1.5 sm:px-6 lg:px-8 pt-1 sm:pt-2 pb-8 sm:pb-12">
       {/* Outer Framed Canvas (Without overflow-hidden on outer container so dropdown can extend outside freely) */}
       <div 
-        className={`relative max-w-7xl mx-auto rounded-[32px] sm:rounded-[40px] transition-all duration-700 border shadow-2xl min-h-[560px] sm:min-h-[640px] lg:min-h-[720px] flex flex-col ${
+        className={`relative max-w-7xl mx-auto rounded-[22px] sm:rounded-[40px] transition-all duration-700 border shadow-2xl min-h-[72svh] sm:min-h-[640px] lg:min-h-[720px] flex flex-col ${
           isSapphire
             ? 'bg-[#0a142c] border-amber-500/30 text-white shadow-blue-950/50'
             : isEmerald 
@@ -249,7 +249,7 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
         }`}
       >
         {/* Background carousel — clipped to this mountain box only (5 high-res images) */}
-        <div className="absolute inset-0 rounded-[32px] sm:rounded-[40px] overflow-hidden pointer-events-none z-0" aria-hidden="true">
+        <div className="absolute inset-0 rounded-[22px] sm:rounded-[40px] overflow-hidden pointer-events-none z-0" aria-hidden="true">
           {heroBackgroundSlides.map((slide, index) => (
             <div
               key={`${slide.src}-${index}`}
@@ -283,9 +283,9 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
         </div>
 
         {/* Inner Hero Content Grid — flex-1 keeps original tall box height without headline */}
-        <div className="relative z-20 flex-1 flex flex-col px-6 sm:px-12 lg:px-16 pt-10 sm:pt-14 pb-6 sm:pb-8">
+        <div className="relative z-20 flex-1 flex flex-col px-4 sm:px-12 lg:px-16 pt-6 sm:pt-14 pb-4 sm:pb-8">
           {/* Top Social Proof */}
-          <div className="flex items-center justify-end mb-6 sm:mb-8">
+          <div className="flex items-center justify-end mb-4 sm:mb-8">
             {/* Template 2 Proof Counter: One Planner • One WhatsApp Chat */}
             <div className={`hidden sm:flex items-center gap-3 px-4 py-1.5 rounded-full border backdrop-blur-md text-xs font-medium ${
               isSapphire 
@@ -311,11 +311,11 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
         </div>
 
         {/* CTAs (higher) → carousel dots → search bar */}
-        <div className="relative z-30 px-4 sm:px-8 max-w-5xl mx-auto pb-8 sm:pb-10 search-dropdown-menu">
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-4 sm:mb-5">
+        <div className="relative z-30 px-2.5 sm:px-8 max-w-5xl mx-auto pb-4 sm:pb-10 search-dropdown-menu w-full">
+          <div className="flex flex-row flex-wrap items-center justify-center gap-2 sm:gap-4 mb-2.5 sm:mb-5">
             <button 
               onClick={onOpenInquiry}
-              className={`group inline-flex items-center gap-3 px-7 py-3.5 rounded-full text-sm font-semibold tracking-wide transition-all shadow-xl cursor-pointer ${
+              className={`group inline-flex items-center gap-2 sm:gap-3 px-4 py-2.5 sm:px-7 sm:py-3.5 rounded-full text-xs sm:text-sm font-semibold tracking-wide transition-all shadow-xl cursor-pointer ${
                 isSapphire
                   ? 'bg-gradient-to-r from-amber-400 to-amber-300 text-stone-950 hover:from-amber-300 hover:to-amber-200 hover:shadow-amber-500/30'
                   : isEmerald
@@ -324,20 +324,20 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
               }`}
             >
               <span>{t('hero.planJourneyBtn')}</span>
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform group-hover:rotate-45 duration-300 ${
+              <div className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-transform group-hover:rotate-45 duration-300 ${
                 isSapphire 
                   ? 'bg-stone-950 text-amber-300' 
                   : isEmerald 
                     ? 'bg-stone-950 text-emerald-300' 
                     : 'bg-white text-stone-950'
               }`}>
-                <ArrowUpRight className="w-4 h-4" />
+                <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
             </button>
 
             <a 
               href="#stories"
-              className={`inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full text-sm font-semibold transition-all border backdrop-blur-md ${
+              className={`inline-flex items-center gap-2 sm:gap-2.5 px-3.5 py-2.5 sm:px-6 sm:py-3.5 rounded-full text-xs sm:text-sm font-semibold transition-all border backdrop-blur-md ${
                 isSapphire
                   ? 'bg-[#091530]/60 border-amber-500/30 text-amber-200 hover:bg-[#0f214a]'
                   : isEmerald
@@ -345,17 +345,17 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
                     : 'bg-white/90 border-white/70 text-stone-900 hover:bg-white'
               }`}
             >
-              <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+              <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center ${
                 isSapphire ? 'bg-amber-400/20 text-amber-400' : isEmerald ? 'bg-emerald-500/20 text-emerald-400' : 'bg-stone-200 text-stone-900'
               }`}>
-                <Play className="w-3 h-3 fill-current ml-0.5" />
+                <Play className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-current ml-0.5" />
               </div>
               <span>{t('hero.exploreDestinationsBtn')}</span>
             </a>
           </div>
 
           {/* Carousel dots — between buttons and search bar */}
-          <div className="flex items-center justify-center gap-2 mb-5 sm:mb-6" role="tablist" aria-label="Hero background slides">
+          <div className="flex items-center justify-center gap-2 mb-3 sm:mb-6" role="tablist" aria-label="Hero background slides">
             {heroBackgroundSlides.map((_, index) => (
               <button
                 key={`hero-bg-dot-${index}`}
@@ -363,21 +363,21 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
                 onClick={() => setBgSlideIndex(index)}
                 aria-label={`Show background image ${index + 1}`}
                 aria-current={index === bgSlideIndex ? 'true' : undefined}
-                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 cursor-pointer ${
                   index === bgSlideIndex
                     ? isSapphire
-                      ? 'w-6 bg-amber-400'
+                      ? 'w-5 sm:w-6 bg-amber-400'
                       : isEmerald
-                        ? 'w-6 bg-emerald-400'
-                        : 'w-6 bg-white shadow-sm'
-                    : 'w-2 bg-white/50 hover:bg-white/80'
+                        ? 'w-5 sm:w-6 bg-emerald-400'
+                        : 'w-5 sm:w-6 bg-white shadow-sm'
+                    : 'w-1.5 sm:w-2 bg-white/50 hover:bg-white/80'
                 }`}
               />
             ))}
           </div>
 
           <div 
-            className={`rounded-3xl p-3 sm:p-4 shadow-2xl transition-all duration-300 border flex flex-col md:flex-row items-center gap-3 ${
+            className={`rounded-2xl sm:rounded-3xl p-2 sm:p-4 shadow-2xl transition-all duration-300 border flex flex-col md:flex-row items-stretch md:items-center gap-1.5 sm:gap-3 ${
             isSapphire
               ? 'bg-[#081226]/95 backdrop-blur-xl border-amber-500/35 text-white shadow-blue-950/60'
               : isEmerald 
@@ -387,14 +387,14 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
         >
           {/* Field 1: Search Destination Input & Autocomplete */}
           <div 
-            className="relative w-full md:w-1/3 px-4 py-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-2xl transition-colors cursor-pointer"
+            className="relative w-full md:w-1/3 px-3 py-1.5 sm:px-4 sm:py-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl sm:rounded-2xl transition-colors cursor-pointer"
             onClick={() => {
               setSearchDropdownOpen(true);
               setDateDropdownOpen(false);
               setGuestsDropdownOpen(false);
             }}
           >
-            <div className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-wider mb-1 ${isSapphire || isEmerald ? 'text-stone-300' : 'text-stone-700'}`}>
+            <div className={`flex items-center gap-2 text-[10px] sm:text-xs font-semibold uppercase tracking-wider mb-0.5 sm:mb-1 ${isSapphire || isEmerald ? 'text-stone-300' : 'text-stone-700'}`}>
               <Search className={`w-3.5 h-3.5 ${isSapphire ? 'text-amber-400' : 'text-emerald-500'}`} />
               <span>{t('hero.searchDestination', 'Search Destination')}</span>
             </div>
@@ -524,18 +524,18 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
 
           {/* Field 2: Interactive Luxury Date Picker */}
           <div 
-            className="relative w-full md:w-1/3 px-4 py-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-2xl transition-colors cursor-pointer"
+            className="relative w-full md:w-1/3 px-3 py-1.5 sm:px-4 sm:py-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl sm:rounded-2xl transition-colors cursor-pointer"
             onClick={() => {
               setDateDropdownOpen(!dateDropdownOpen);
               setSearchDropdownOpen(false);
               setGuestsDropdownOpen(false);
             }}
           >
-            <div className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-wider ${isSapphire || isEmerald ? 'text-stone-300' : 'text-stone-700'}`}>
+            <div className={`flex items-center gap-2 text-[10px] sm:text-xs font-semibold uppercase tracking-wider ${isSapphire || isEmerald ? 'text-stone-300' : 'text-stone-700'}`}>
               <Calendar className={`w-3.5 h-3.5 ${isSapphire ? 'text-amber-400' : 'text-emerald-500'}`} />
               <span>{t('hero.travelDates')}</span>
             </div>
-            <div className="flex items-center justify-between mt-1">
+            <div className="flex items-center justify-between mt-0.5 sm:mt-1">
               <span className={`text-sm truncate font-medium ${isSapphire || isEmerald ? 'text-stone-100' : 'text-stone-900'}`}>
                 {selectedDate}
               </span>
@@ -685,17 +685,17 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
           <div className="hidden md:block h-10 w-px bg-stone-300/40" />
 
           {/* Field 3: Person / Guests */}
-          <div className="relative w-full md:w-1/3 px-4 py-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-2xl transition-colors cursor-pointer"
+          <div className="relative w-full md:w-1/3 px-3 py-1.5 sm:px-4 sm:py-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl sm:rounded-2xl transition-colors cursor-pointer"
                onClick={() => {
                  setGuestsDropdownOpen(!guestsDropdownOpen);
                  setSearchDropdownOpen(false);
                  setDateDropdownOpen(false);
                }}>
-            <div className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-wider ${isSapphire || isEmerald ? 'text-stone-300' : 'text-stone-700'}`}>
+            <div className={`flex items-center gap-2 text-[10px] sm:text-xs font-semibold uppercase tracking-wider ${isSapphire || isEmerald ? 'text-stone-300' : 'text-stone-700'}`}>
               <Users className={`w-3.5 h-3.5 ${isSapphire ? 'text-amber-400' : 'text-emerald-500'}`} />
               <span>{t('hero.travelersCount')}</span>
             </div>
-            <div className="flex items-center justify-between mt-1">
+            <div className="flex items-center justify-between mt-0.5 sm:mt-1">
               <span className={`text-sm truncate ${selectedGuests === 'Select Travelers' ? (isSapphire || isEmerald ? 'text-stone-400 font-normal' : 'text-stone-600 font-normal') : 'font-medium'}`}>
                 {selectedGuests === 'Select Travelers' ? t('hero.travelersCount') : selectedGuests}
               </span>
@@ -744,7 +744,7 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
           {/* Search CTA Button */}
           <button
             onClick={handleSearchClick}
-            className={`w-full md:w-auto px-8 py-3.5 rounded-2xl font-semibold text-xs tracking-wider uppercase flex items-center justify-center gap-2.5 transition-all shadow-lg shrink-0 cursor-pointer ${
+            className={`w-full md:w-auto px-6 sm:px-8 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl font-semibold text-xs tracking-wider uppercase flex items-center justify-center gap-2.5 transition-all shadow-lg shrink-0 cursor-pointer mt-0.5 sm:mt-0 ${
               isSapphire
                 ? 'bg-gradient-to-r from-amber-400 to-amber-300 text-stone-950 hover:from-amber-300 hover:to-amber-200 hover:shadow-amber-500/30'
                 : isEmerald
