@@ -186,24 +186,24 @@ export default function HeroSection({ currentTheme, onSearchFilter, onOpenInquir
   const heroBackgroundSlides = useMemo(
     () => [
       {
-        src: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?ixlib=rb-4.0.3&auto=format&fit=crop&w=2400&q=90',
-        alt: 'Kerala backwaters'
+        src: '/images/hero/china.jpg',
+        alt: 'Forbidden City, Beijing, China'
       },
       {
-        src: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?ixlib=rb-4.0.3&auto=format&fit=crop&w=2400&q=90',
-        alt: 'Bali temple at dusk'
+        src: '/images/hero/india.jpg',
+        alt: 'Golden Temple, Amritsar, India'
       },
       {
-        src: 'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?ixlib=rb-4.0.3&auto=format&fit=crop&w=2400&q=90',
-        alt: 'Taj Mahal sunrise'
+        src: '/images/hero/japan.jpg',
+        alt: 'Senso-ji Temple, Tokyo, Japan'
       },
       {
-        src: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=2400&q=90',
-        alt: 'Swiss alpine peaks'
+        src: '/images/hero/switzerland.jpg',
+        alt: 'Matterhorn and alpine train, Switzerland'
       },
       {
-        src: 'https://images.unsplash.com/photo-1507608616759-54f48f0af0ee?ixlib=rb-4.0.3&auto=format&fit=crop&w=2400&q=90',
-        alt: 'Cappadocia hot air balloons'
+        src: '/images/hero/australia.jpg',
+        alt: 'Perth skyline, Australia'
       }
     ],
     []
