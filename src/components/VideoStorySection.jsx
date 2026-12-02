@@ -305,11 +305,33 @@ export default function VideoStorySection({ currentTheme, onOpenJournal }) {
     };
   }, []);
 
+  const VIDEO_SLIDES = useMemo(
+    () => [
+      {
+        id: 'zentrevo',
+        src: '/videos/zentrevo-journeys.mp4',
+        poster: '',
+        label: 'Zentrevo Journeys'
+      },
+      {
+        id: 'yosemite',
+        src: '/videos/yosemite-valley.webm',
+        poster: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2000&q=80',
+        label: 'Yosemite Valley'
+      }
+    ],
+    []
+  );
+
   const containerRef = useRef(null);
   const videoRef = useRef(null);
+  const inViewRef = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
+  const [activeVideoIndex, setActiveVideoIndex] = useState(0);
   const [activeTestimonialIndex, setActiveTestimonialIndex] = useState(0);
+
+  const activeSlide = VIDEO_SLIDES[activeVideoIndex] || VIDEO_SLIDES[0];
 
   const localizedTestimonials = (translations[language]?.videoStory?.testimonials) || testimonials;
   const activeReview = {
@@ -322,46 +344,86 @@ export default function VideoStorySection({ currentTheme, onOpenJournal }) {
     [articlesList, language]
   );
 
+  const tryPlayActiveVideo = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = true;
+    setIsMuted(true);
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise
+        .then(() => setIsPlaying(true))
+        .catch(() => {
+          video.muted = true;
+          setIsMuted(true);
+          video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+        });
+    }
+  }, []);
+
   // IntersectionObserver: Automatically plays when scrolled into view, pauses when scrolled up/away
   useEffect(() => {
-    const video = videoRef.current;
     const container = containerRef.current;
-    if (!video || !container) return;
+    if (!container) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
+          inViewRef.current = entry.isIntersecting;
+          const video = videoRef.current;
+          if (!video) return;
           if (entry.isIntersecting) {
-            // User scrolled to card -> auto play video smoothly
-            const playPromise = video.play();
-            if (playPromise !== undefined) {
-              playPromise
-                .then(() => setIsPlaying(true))
-                .catch(() => {
-                  // Browser autoplay with sound restriction handled by muted=true
-                  video.muted = true;
-                  setIsMuted(true);
-                  video.play().then(() => setIsPlaying(true)).catch(() => {});
-                });
-            }
+            tryPlayActiveVideo();
           } else {
-            // User scrolled away or scrolled up -> auto pause video
             video.pause();
             setIsPlaying(false);
           }
         });
       },
       {
-        threshold: 0.4 // Triggers when 40% of the card is visible
+        threshold: 0.4
       }
     );
 
     observer.observe(container);
+    return () => observer.disconnect();
+  }, [tryPlayActiveVideo]);
 
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
+  // When slide changes, resume playback if the section is still in view
+  useEffect(() => {
+    setIsPlaying(false);
+    if (!inViewRef.current) return undefined;
+    const timer = window.setTimeout(() => {
+      tryPlayActiveVideo();
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [activeVideoIndex, tryPlayActiveVideo]);
+
+  // Auto-advance carousel while section is in view
+  useEffect(() => {
+    if (VIDEO_SLIDES.length <= 1) return undefined;
+    const timer = window.setInterval(() => {
+      if (!inViewRef.current) return;
+      setActiveVideoIndex((prev) => (prev + 1) % VIDEO_SLIDES.length);
+    }, 14000);
+    return () => window.clearInterval(timer);
+  }, [VIDEO_SLIDES.length]);
+
+  const goToSlide = (index, e) => {
+    e?.stopPropagation?.();
+    if (index < 0 || index >= VIDEO_SLIDES.length) return;
+    setActiveVideoIndex(index);
+  };
+
+  const goPrev = (e) => {
+    e?.stopPropagation?.();
+    setActiveVideoIndex((prev) => (prev - 1 + VIDEO_SLIDES.length) % VIDEO_SLIDES.length);
+  };
+
+  const goNext = (e) => {
+    e?.stopPropagation?.();
+    setActiveVideoIndex((prev) => (prev + 1) % VIDEO_SLIDES.length);
+  };
 
   // Manual toggle play/pause on card click
   const handleTogglePlayPause = (e) => {
@@ -409,30 +471,29 @@ export default function VideoStorySection({ currentTheme, onOpenJournal }) {
             </p>
           </div>
 
-          {/* Interactive Scroll-Aware Cinematic Video Card */}
+          {/* Interactive Scroll-Aware Cinematic Video Carousel */}
           <div 
             ref={containerRef}
             onClick={handleTogglePlayPause}
             className="group relative rounded-[32px] sm:rounded-[36px] overflow-hidden aspect-[16/10] sm:aspect-[16/9] cursor-pointer shadow-2xl border border-stone-800/20 bg-stone-950"
           >
-            {/* Native HTML5 Video matching exact starting picture with poster and video feed */}
             <video
+              key={activeSlide.id}
               ref={videoRef}
-              src="/videos/yosemite-valley.webm"
-              poster="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2000&q=80"
+              src={activeSlide.src}
+              poster={activeSlide.poster || undefined}
               muted={isMuted}
               loop
               playsInline
               preload="metadata"
-              aria-label="Scenic mountain landscape video"
-              className="w-full h-full object-cover object-bottom"
+              aria-label={activeSlide.label}
+              className="w-full h-full object-cover object-center"
             />
             
-            {/* Cinematic Gradient Vignette - Softened so river and water ripples remain clearly visible */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/30 pointer-events-none" />
 
             {/* Center Play / Pause Control Button */}
-            <div className="absolute inset-0 flex items-center justify-center">
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div 
                 className={`w-16 sm:w-20 h-16 sm:h-20 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 group-hover:scale-110 ${
                   isPlaying 
@@ -451,20 +512,42 @@ export default function VideoStorySection({ currentTheme, onOpenJournal }) {
             </div>
 
             {/* Top Badge: Auto-Play Indicator */}
-            <div className="absolute top-6 left-6 flex items-center gap-2">
+            <div className="absolute top-6 left-6 flex items-center gap-2 z-10">
               <div className="px-3 py-1 rounded-full text-[11px] font-semibold bg-black/60 backdrop-blur-md text-white border border-white/10 flex items-center gap-2">
                 <span className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
                 <span>{isPlaying ? t('videoStory.autoPlaying', 'Auto-Playing on Scroll') : t('videoStory.autoPaused', 'Auto-Paused (Scroll In View)')}</span>
               </div>
             </div>
 
-            {/* Bottom Caption Bar */}
-            <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between text-white text-xs sm:text-sm">
-              {/* Sound / Mute Toggle Pill */}
+            {/* Carousel prev / next */}
+            {VIDEO_SLIDES.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  aria-label="Previous video"
+                  className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/55 hover:bg-black/75 text-white border border-white/15 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer opacity-90 hover:opacity-100"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  aria-label="Next video"
+                  className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/55 hover:bg-black/75 text-white border border-white/15 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer opacity-90 hover:opacity-100"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            )}
+
+            {/* Bottom Caption Bar + Dots */}
+            <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between text-white text-xs sm:text-sm z-10 gap-3">
               <button
+                type="button"
                 onClick={handleToggleMute}
                 className="flex items-center gap-2.5 bg-black/60 hover:bg-black/80 backdrop-blur-md px-4 py-2 rounded-full border border-white/15 transition-colors cursor-pointer"
-                title={isMuted ? "Unmute Sound" : "Mute Sound"}
+                title={isMuted ? 'Unmute Sound' : 'Mute Sound'}
               >
                 {isMuted ? (
                   <VolumeX className="w-4 h-4 text-stone-300" />
@@ -476,7 +559,28 @@ export default function VideoStorySection({ currentTheme, onOpenJournal }) {
                 </span>
               </button>
 
-              {/* Click to Pause / Play Action Hint */}
+              <div className="flex items-center gap-2" role="tablist" aria-label="Video slides">
+                {VIDEO_SLIDES.map((slide, index) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-label={`Show ${slide.label}`}
+                    aria-selected={index === activeVideoIndex}
+                    onClick={(e) => goToSlide(index, e)}
+                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                      index === activeVideoIndex
+                        ? isSapphire
+                          ? 'w-6 bg-amber-400'
+                          : isEmerald
+                            ? 'w-6 bg-emerald-400'
+                            : 'w-6 bg-white'
+                        : 'w-2 bg-white/50 hover:bg-white/80'
+                    }`}
+                  />
+                ))}
+              </div>
+
               <div className="hidden sm:flex items-center gap-2 bg-black/50 backdrop-blur-md px-4 py-2 rounded-full border border-white/10 text-xs">
                 <span className="opacity-80">
                   {isPlaying ? 'Click anywhere to Pause' : 'Click anywhere to Resume'}
