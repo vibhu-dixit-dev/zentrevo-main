@@ -585,8 +585,17 @@ export default function App() {
     if (dest) {
       setPreselectedDestination(dest.title || dest.location || '');
     }
-    handleCloseDestinationModal(true);
-    handleScrollToInquiry();
+    setIsDetailModalOpen(false);
+    setSelectedDestination(null);
+    resetDocumentSeo();
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', '/contact');
+      setCurrentPath('/contact');
+    }
+    setTimeout(() => {
+      const el = document.getElementById('inquiry');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }, 150);
   };
 
   const handleInquireFromJournal = (destinationName) => {
@@ -688,6 +697,50 @@ export default function App() {
   })();
 
   const isJournalArticleRoute = Boolean(journalArticleSlug);
+
+  // Destination detail as its own smooth full-screen view (avoids remounting home under the modal)
+  if (isDetailModalOpen && selectedDestination) {
+    return (
+      <div
+        className={`min-h-screen transition-colors duration-500 font-sans-clean ${
+          isSapphire
+            ? 'bg-[#050a16] text-stone-100'
+            : isEmerald
+              ? 'bg-[#061813] text-stone-100'
+              : 'bg-[#faf9f6] text-stone-900'
+        }`}
+      >
+        <Suspense fallback={<RouteFallback currentTheme={currentTheme} />}>
+          <DetailModal
+            destination={selectedDestination}
+            isOpen={isDetailModalOpen}
+            onClose={handleCloseDestinationModal}
+            onBookNow={handleBookNowFromModal}
+            currentTheme={currentTheme}
+            onSelectTheme={handleSelectTheme}
+            onNavigate={navigateTo}
+          />
+        </Suspense>
+
+        {isVisaModalOpen && (
+          <Suspense fallback={null}>
+            <VisaModal
+              isOpen={isVisaModalOpen}
+              onClose={handleCloseVisaModal}
+              onGoAhead={handleVisaGoAhead}
+              currentTheme={currentTheme}
+              onSelectTheme={handleSelectTheme}
+              onNavigate={navigateTo}
+            />
+          </Suspense>
+        )}
+
+        <WhatsAppWidget />
+        <ChatbotWidget currentTheme={currentTheme} />
+        <PwaInstallPrompt currentTheme={currentTheme} />
+      </div>
+    );
+  }
 
   if (isJournalArticleRoute) {
     const article = selectedJournalArticle || findArticleBySlug(journalArticleSlug);

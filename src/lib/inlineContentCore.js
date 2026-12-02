@@ -38,7 +38,7 @@ export function formatInlineContentHtml(text) {
       if (linkMatch) {
         const href = normalizeHref(linkMatch[2]);
         if (!href) return escapeHtml(linkMatch[1]);
-        return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:#92400e;font-weight:600;text-decoration:underline;">${escapeHtml(linkMatch[1])}</a>`;
+        return `<a href="${escapeHtml(href)}" style="color:#92400e;font-weight:600;text-decoration:underline;">${escapeHtml(linkMatch[1])}</a>`;
       }
       return escapeHtml(part);
     })

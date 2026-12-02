@@ -39,10 +39,33 @@ export default function JournalArticlePage({
 
   const [articlesList, setArticlesList] = useState(getActiveBlogArticles);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [contentReady, setContentReady] = useState(true);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    setContentReady(false);
+    const fadeIn = window.setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setContentReady(true);
+    }, 40);
+    return () => window.clearTimeout(fadeIn);
   }, [article?.id, article?.slug]);
+
+  const smoothNavigate = (path) => {
+    if (!path) return;
+    setContentReady(false);
+    window.setTimeout(() => {
+      if (typeof onNavigate === 'function') onNavigate(path);
+      else window.location.assign(path);
+    }, 160);
+  };
+
+  const smoothSelectArticle = (next) => {
+    if (!next) return;
+    setContentReady(false);
+    window.setTimeout(() => {
+      onSelectArticle?.(next);
+    }, 160);
+  };
 
   useEffect(() => {
     const handleSync = () => setArticlesList(getActiveBlogArticles());
@@ -137,15 +160,22 @@ export default function JournalArticlePage({
         onSelectTheme={onSelectTheme}
         onOpenInquiry={() => onOpenInquiry?.(currentArticle.destination)}
         onSelectRegion={(reg) => {
-          if (reg === 'national') onNavigate?.('/destinations/national');
-          if (reg === 'international') onNavigate?.('/destinations/international');
+          if (reg === 'national') smoothNavigate('/destinations/national');
+          if (reg === 'international') smoothNavigate('/destinations/international');
         }}
-        onOpenJournal={onBackToJournal}
+        onOpenJournal={() => {
+          setContentReady(false);
+          window.setTimeout(() => onBackToJournal?.(), 160);
+        }}
         onOpenVisa={onOpenVisa}
-        onNavigate={onNavigate}
+        onNavigate={smoothNavigate}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 py-6 sm:py-8">
+      <main
+        className={`max-w-7xl mx-auto px-4 sm:px-8 py-6 sm:py-8 transition-all duration-500 ease-out ${
+          contentReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+        }`}
+      >
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs mb-6 opacity-75">
           <button type="button" onClick={onNavigateHome} className="hover:underline flex items-center gap-1 cursor-pointer">
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -294,6 +324,7 @@ export default function JournalArticlePage({
                 {(Array.isArray(currentArticle.content) ? currentArticle.content : [currentArticle.content]).filter(Boolean).map((p, idx) => (
                   <p key={idx} className={idx === 0 ? 'first-letter:text-3xl first-letter:font-editorial first-letter:font-bold first-letter:mr-1 first-letter:float-left first-letter:leading-none' : ''}>
                     {renderInlineContent(p, {
+                      onNavigate: smoothNavigate,
                       linkClassName: isSapphire
                         ? 'underline underline-offset-2 decoration-amber-400/70 text-amber-300 hover:text-amber-200 font-semibold'
                         : isEmerald
@@ -326,8 +357,6 @@ export default function JournalArticlePage({
                         <li key={`${href}-${i}`}>
                           <a
                             href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
                             className={`inline-flex items-center gap-2 text-sm font-semibold transition-colors ${
                               isSapphire
                                 ? 'text-amber-300 hover:text-amber-200'
@@ -335,6 +364,23 @@ export default function JournalArticlePage({
                                   ? 'text-emerald-300 hover:text-emerald-200'
                                   : 'text-stone-900 hover:text-amber-700'
                             }`}
+                            onClick={(e) => {
+                              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+                              try {
+                                const url = new URL(href, window.location.origin);
+                                const isInternal =
+                                  url.origin === window.location.origin ||
+                                  /(?:^|\.)zentrevo\.in$/i.test(url.hostname) ||
+                                  href.startsWith('/') ||
+                                  href.startsWith('#');
+                                if (isInternal) {
+                                  e.preventDefault();
+                                  smoothNavigate(`${url.pathname}${url.search}${url.hash}` || '/');
+                                }
+                              } catch {
+                                /* keep default same-tab navigation */
+                              }
+                            }}
                           >
                             <span className="underline underline-offset-2 decoration-amber-400/60">
                               {link.label || link.title || href}
@@ -414,7 +460,7 @@ export default function JournalArticlePage({
                 {prevArticle ? (
                   <button
                     type="button"
-                    onClick={() => onSelectArticle?.(prevArticle)}
+                    onClick={() => smoothSelectArticle(prevArticle)}
                     className="flex items-center gap-2 text-xs font-semibold opacity-80 hover:opacity-100 transition-opacity text-left cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
@@ -428,7 +474,7 @@ export default function JournalArticlePage({
                 {nextArticle ? (
                   <button
                     type="button"
-                    onClick={() => onSelectArticle?.(nextArticle)}
+                    onClick={() => smoothSelectArticle(nextArticle)}
                     className="flex items-center gap-2 text-xs font-semibold opacity-80 hover:opacity-100 transition-opacity text-right cursor-pointer ml-auto"
                   >
                     <div className="truncate max-w-[140px] sm:max-w-[220px]">
@@ -492,7 +538,7 @@ export default function JournalArticlePage({
                     <li key={story.id}>
                       <button
                         type="button"
-                        onClick={() => onSelectArticle?.(story)}
+                        onClick={() => smoothSelectArticle(story)}
                         className="w-full flex items-start gap-3 text-left group cursor-pointer"
                       >
                         <img
@@ -538,7 +584,7 @@ export default function JournalArticlePage({
       <Footer
         currentTheme={currentTheme}
         onSelectTheme={onSelectTheme}
-        onNavigate={onNavigate}
+        onNavigate={smoothNavigate}
       />
     </div>
   );

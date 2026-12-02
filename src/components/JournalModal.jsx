@@ -320,6 +320,7 @@ export default function JournalModal({
                   {currentArticle.content.map((p, idx) => (
                     <p key={idx} className="first-letter:text-2xl first-letter:font-bold first-letter:mr-0.5">
                       {renderInlineContent(p, {
+                        onNavigate,
                         linkClassName: isSapphire
                           ? 'underline underline-offset-2 decoration-amber-400/70 text-amber-300 hover:text-amber-200 font-semibold'
                           : isEmerald
