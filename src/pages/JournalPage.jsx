@@ -443,69 +443,80 @@ export default function JournalPage({
       />
 
       {featured && (
-        <section className="relative min-h-[70vh] sm:min-h-[78vh] flex items-end overflow-hidden">
-          <img
-            src={featured.image}
-            alt={featured.imageAlt || featured.title}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-transparent" />
-
-          <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 pb-12 sm:pb-16 pt-28">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs mb-6 text-white/70">
-              <button type="button" onClick={onNavigateHome} className="hover:text-white flex items-center gap-1 cursor-pointer">
+        <>
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6 sm:pt-8">
+            <nav
+              aria-label="Breadcrumb"
+              className={`flex items-center gap-2 text-xs mb-4 ${isDark ? 'text-stone-400' : 'text-stone-500'}`}
+            >
+              <button
+                type="button"
+                onClick={onNavigateHome}
+                className={`hover:underline flex items-center gap-1 cursor-pointer ${isDark ? 'hover:text-white' : 'hover:text-stone-900'}`}
+              >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>{t('journal.breadcrumbHome', 'Home')}</span>
               </button>
               <span>/</span>
-              <span className="font-semibold text-amber-300">{t('journal.breadcrumbCurrent', 'Journal')}</span>
+              <span className="font-semibold text-amber-500">{t('journal.breadcrumbCurrent', 'Journal')}</span>
             </nav>
+          </div>
 
-            <div className="max-w-3xl space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-stone-950">
-                  {featured.category}
-                </span>
-                <span className="px-3 py-1 rounded-full text-[10px] font-semibold bg-white/15 text-white backdrop-blur-md flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-amber-300" />
-                  {featured.destination}
-                </span>
-              </div>
+          <section className="relative w-full overflow-hidden">
+            <img
+              src={featured.image}
+              alt={featured.imageAlt || featured.title}
+              className="w-full h-auto block"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/35 via-transparent to-transparent pointer-events-none" />
 
-              <h1 className="font-editorial text-3xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight">
-                {featured.title}
-              </h1>
+            <div className="absolute inset-x-0 bottom-0 z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 pb-8 sm:pb-12 pt-16">
+              <div className="max-w-3xl space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-stone-950">
+                    {featured.category}
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-[10px] font-semibold bg-white/15 text-white backdrop-blur-md flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-amber-300" />
+                    {featured.destination}
+                  </span>
+                </div>
 
-              <p className="text-sm sm:text-base text-stone-200/90 leading-relaxed max-w-2xl line-clamp-3">
-                {featured.excerpt || featured.pullQuote}
-              </p>
+                <h1 className="font-editorial text-3xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight">
+                  {featured.title}
+                </h1>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => openArticle(featured)}
-                  className={`px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 shadow-lg cursor-pointer transition-all ${
-                    isSapphire
-                      ? 'bg-amber-400 text-stone-950 hover:bg-amber-300'
-                      : isEmerald
-                        ? 'bg-emerald-400 text-stone-950 hover:bg-emerald-300'
-                        : 'bg-white text-stone-950 hover:bg-stone-100'
-                  }`}
-                >
-                  <span>{t('journal.readMore', 'Read More')}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-                <span className="text-[11px] text-white/70 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" />
-                  {featured.readTime}
-                  <span className="opacity-50">•</span>
-                  {featured.date}
-                </span>
+                <p className="text-sm sm:text-base text-stone-200/90 leading-relaxed max-w-2xl line-clamp-3">
+                  {featured.excerpt || featured.pullQuote}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => openArticle(featured)}
+                    className={`px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 shadow-lg cursor-pointer transition-all ${
+                      isSapphire
+                        ? 'bg-amber-400 text-stone-950 hover:bg-amber-300'
+                        : isEmerald
+                          ? 'bg-emerald-400 text-stone-950 hover:bg-emerald-300'
+                          : 'bg-white text-stone-950 hover:bg-stone-100'
+                    }`}
+                  >
+                    <span>{t('journal.readMore', 'Read More')}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="text-[11px] text-white/70 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    {featured.readTime}
+                    <span className="opacity-50">•</span>
+                    {featured.date}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </>
       )}
 
       <main className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-14 space-y-16">

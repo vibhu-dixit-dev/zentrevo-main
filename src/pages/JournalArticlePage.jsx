@@ -270,15 +270,14 @@ export default function JournalArticlePage({
               </div>
             </div>
 
-            <div className="relative aspect-[16/9] sm:aspect-[21/9] w-full overflow-hidden rounded-2xl mb-8">
+            <div className="relative w-full overflow-hidden rounded-2xl mb-8">
               <img
                 src={currentArticle.image}
                 alt={currentArticle.imageAlt || `${currentArticle.title} - Zentrevo Journal Story`}
                 loading="eager"
                 decoding="async"
-                className="w-full h-full object-cover"
+                className="w-full h-auto block"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
             </div>
 
             <div className="max-w-3xl space-y-8">

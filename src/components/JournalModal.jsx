@@ -237,15 +237,15 @@ export default function JournalModal({
             /* ================= VIEW 1: IMMERSIVE STORY READER ================= */
             <article className="animate-in fade-in zoom-in-95 duration-200">
               {/* Hero Image Banner */}
-              <div className="relative aspect-[21/9] sm:aspect-[24/9] w-full overflow-hidden">
+              <div className="relative w-full overflow-hidden">
                 <img 
                   src={currentArticle.image} 
                   alt={currentArticle.imageAlt || `${currentArticle.title} - Zentrevo Journal Story`}
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full object-cover"
+                  className="w-full h-auto block"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent"></div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none"></div>
                 
                 <div className="absolute bottom-4 sm:bottom-6 left-5 sm:left-8 right-5 sm:right-8 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
