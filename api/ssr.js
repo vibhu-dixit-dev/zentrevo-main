@@ -655,7 +655,8 @@ export default async function handler(req, res) {
       };
       const html = injectSeoIntoHtml(template, sitemapSeo);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=600');
+      // Short cache so newly published blogs show up quickly in /sitemap.html
+      res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
       return res.status(200).send(html);
     }
 

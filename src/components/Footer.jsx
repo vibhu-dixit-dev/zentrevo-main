@@ -60,7 +60,9 @@ export default function Footer({ currentTheme, onSelectTheme, onNavigate }) {
             {
               email: cleanEmail,
               name: 'Journal Subscriber',
-              source: 'Website Footer'
+              source: 'Website Footer',
+              is_active: true,
+              subscribed_at: new Date().toISOString()
             }
           ]);
 

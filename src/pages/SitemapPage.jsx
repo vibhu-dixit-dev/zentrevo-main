@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Compass, MapPin, Globe, BookOpen, ShieldCheck, FileText, CheckCircle2 } from 'lucide-react';
-import { getActiveDestinations, blogArticles, syncDestinationsFromCloud, syncBlogArticlesFromCloud } from '../data/travelData';
+import { getActiveDestinations, getActiveBlogArticles, syncDestinationsFromCloud, syncBlogArticlesFromCloud } from '../data/travelData';
 import { getDestinationSlug, getBlogSlug } from '../lib/seoRoutes';
 import { useLanguage } from '../context/LanguageContext';
 import Footer from '../components/Footer';
@@ -13,7 +13,7 @@ export default function SitemapPage({
 }) {
   const { t } = useLanguage();
   const [destinations, setDestinations] = useState(() => getActiveDestinations());
-  const [blogs, setBlogs] = useState(() => blogArticles);
+  const [blogs, setBlogs] = useState(() => getActiveBlogArticles());
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -24,18 +24,29 @@ export default function SitemapPage({
     syncDestinationsFromCloud().then(() => {
       if (isMounted) setDestinations(getActiveDestinations());
     });
-    syncBlogArticlesFromCloud().then(() => {
-      if (isMounted) setBlogs(blogArticles);
+    syncBlogArticlesFromCloud().then((res) => {
+      if (!isMounted) return;
+      const next = Array.isArray(res?.articles) && res.articles.length > 0
+        ? res.articles
+        : getActiveBlogArticles();
+      setBlogs(next);
     });
 
-    const handleBlogsUpdated = () => {
-      if (isMounted) setBlogs([...blogArticles]);
+    const handleBlogsUpdated = (event) => {
+      if (!isMounted) return;
+      const detail = event?.detail;
+      setBlogs(Array.isArray(detail) && detail.length > 0 ? detail : getActiveBlogArticles());
+    };
+    const handleDestinationsUpdated = () => {
+      if (isMounted) setDestinations(getActiveDestinations());
     };
     window.addEventListener('zentrevo_blogs_updated', handleBlogsUpdated);
+    window.addEventListener('zentrevo_destinations_updated', handleDestinationsUpdated);
 
     return () => {
       isMounted = false;
       window.removeEventListener('zentrevo_blogs_updated', handleBlogsUpdated);
+      window.removeEventListener('zentrevo_destinations_updated', handleDestinationsUpdated);
     };
   }, []);
 

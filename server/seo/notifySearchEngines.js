@@ -17,8 +17,9 @@ export default async function notifySearchEngines(options = {}) {
     errors: []
   };
 
+  const bust = `?v=${Date.now()}`;
   try {
-    const warmRes = await fetch(SITEMAP_URL, {
+    const warmRes = await fetch(`${SITEMAP_URL}${bust}`, {
       method: 'GET',
       headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
       signal: AbortSignal.timeout(8000)
@@ -26,6 +27,17 @@ export default async function notifySearchEngines(options = {}) {
     results.sitemapWarmed = warmRes.ok;
   } catch (err) {
     results.errors.push(`sitemap-warm: ${err?.message || err}`);
+  }
+
+  try {
+    const htmlWarmRes = await fetch(`${SITE_ORIGIN}/sitemap.html${bust}`, {
+      method: 'GET',
+      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+      signal: AbortSignal.timeout(8000)
+    });
+    results.htmlSitemapWarmed = htmlWarmRes.ok;
+  } catch (err) {
+    results.errors.push(`html-sitemap-warm: ${err?.message || err}`);
   }
 
   try {

@@ -13,11 +13,27 @@ function localApiPlugin() {
       server.middlewares.use(async (req, res, next) => {
         const urlPath = req.url ? req.url.split('?')[0] : '';
         if (urlPath.startsWith('/api/')) {
-          const relativeRoute = urlPath.replace(/^\/api\//, '');
+          const relativeRoute = urlPath.replace(/^\/api\//, '').replace(/\/$/, '');
           const candidates = [
             path.resolve(process.cwd(), 'api', `${relativeRoute}.js`),
             path.resolve(process.cwd(), 'api', relativeRoute, 'index.js')
           ];
+
+          // Support Vercel-style dynamic folders: /api/newsletter/broadcast -> api/newsletter/[action].js
+          const parts = relativeRoute.split('/').filter(Boolean);
+          if (parts.length >= 2) {
+            const parentDir = path.resolve(process.cwd(), 'api', ...parts.slice(0, -1));
+            if (fs.existsSync(parentDir)) {
+              try {
+                const dynamicFile = fs
+                  .readdirSync(parentDir)
+                  .find((f) => /^\[.+\]\.js$/.test(f));
+                if (dynamicFile) {
+                  candidates.push(path.join(parentDir, dynamicFile));
+                }
+              } catch {}
+            }
+          }
 
           let targetFile = null;
           for (const cand of candidates) {
@@ -34,6 +50,20 @@ function localApiPlugin() {
             });
             req.on('end', async () => {
               try {
+                const rawUrl = String(req.url || '');
+                const query = {};
+                const qIndex = rawUrl.indexOf('?');
+                if (qIndex >= 0) {
+                  const params = new URLSearchParams(rawUrl.slice(qIndex + 1));
+                  params.forEach((value, key) => {
+                    query[key] = value;
+                  });
+                }
+                // Expose dynamic path segment as query.action for [action].js handlers
+                if (parts.length >= 2 && !query.action) {
+                  query.action = parts[parts.length - 1];
+                }
+                req.query = query;
                 req.body = body ? JSON.parse(body) : {};
                 const fileUrl = pathToFileURL(targetFile).href + `?t=${Date.now()}`;
                 const mod = await import(fileUrl);

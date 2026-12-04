@@ -843,7 +843,20 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
 
   const fetchNewsletterSubscribers = async () => {
     let subs = [];
-    if (supabase) {
+
+    // Prefer server API (service role) so RLS never blanks the Admin Newsletter panel
+    try {
+      const res = await fetch('/api/newsletter/subscribers', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success && Array.isArray(data.subscribers)) {
+        subs = data.subscribers;
+      }
+    } catch (err) {
+      console.warn('Newsletter subscribers API note:', err?.message || err);
+    }
+
+    // Fallback: direct Supabase client read
+    if (subs.length === 0 && supabase) {
       try {
         const { data, error } = await supabase
           .from('newsletter_subscribers')
@@ -870,6 +883,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
               email: ls.email,
               name: ls.name || 'Journal Subscriber',
               source: ls.source || 'Website Footer',
+              is_active: true,
               subscribed_at: ls.subscribed_at || new Date().toISOString()
             });
           }
@@ -1449,7 +1463,11 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
 
       const { error } = await supabase
         .from('newsletter_subscribers')
-        .insert(toInsert);
+        .insert(toInsert.map((row) => ({
+          ...row,
+          is_active: true,
+          subscribed_at: row.subscribed_at || new Date().toISOString()
+        })));
 
       if (!error) {
         showToast(`Copied ${toInsert.length} new ${toInsert.length === 1 ? 'client email' : 'client emails'} to newsletter`);

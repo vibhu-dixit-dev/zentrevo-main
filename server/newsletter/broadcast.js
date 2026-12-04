@@ -193,14 +193,15 @@ export default async function handler(req, res) {
       const emailMap = new Map();
 
       // 1. Fetch from dedicated newsletter_subscribers table
+      // Treat missing/null is_active as active (older rows may not have the column populated)
       try {
         const { data: subData } = await supabase
           .from('newsletter_subscribers')
-          .select('email, name')
-          .eq('is_active', true);
+          .select('email, name, is_active');
 
         if (subData) {
           for (const item of subData) {
+            if (item.is_active === false) continue;
             const cleanEmail = String(item.email || '').trim().toLowerCase();
             if (cleanEmail.includes('@') && !cleanEmail.includes('zentrevo.in')) {
               emailMap.set(cleanEmail, {

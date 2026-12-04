@@ -355,7 +355,8 @@ routes.push({
   bodyDescription: "Transparent cancellation timelines, flexible rescheduling policies, and partner refund procedures."
 });
 
-// HTML Sitemap Route
+// HTML Sitemap is served dynamically by /api/ssr (live blogs/destinations).
+// Do not prerender a static file — it would freeze new blog URLs until the next deploy.
 routes.push({
   path: '/sitemap.html',
   aliases: ['/sitemap'],
@@ -367,6 +368,7 @@ routes.push({
   ogType: 'website',
   priority: 0.8,
   changefreq: 'daily',
+  skipStaticHtml: true,
   bodyTitle: "HTML Sitemap & Navigation Index",
   bodyDescription: "Direct navigation links to all curated domestic expeditions across India, international luxury retreats, travel journal dispatches, visa concierge services, and official company policies."
 });
@@ -677,6 +679,9 @@ function ensureDirSync(dirPath) {
 let generatedCount = 0;
 
 for (const route of routes) {
+  // Live/dynamic routes must never be frozen as static HTML in dist/
+  if (route.skipStaticHtml) continue;
+
   const pageHtml = generateHtmlForRoute(route);
 
   if (route.path === '/') {
@@ -692,7 +697,7 @@ for (const route of routes) {
   for (const p of allPaths) {
     if (!p) continue;
 
-    // If path already ends with .html (e.g. sitemap.html), write directly as file
+    // If path already ends with .html (e.g. privacy-policy.html), write directly as file
     if (p.endsWith('.html')) {
       const htmlFilePath = path.join(DIST_DIR, p);
       ensureDirSync(path.dirname(htmlFilePath));
@@ -717,22 +722,13 @@ for (const route of routes) {
   }
 }
 
-// Generate / Update dist/sitemap.xml (excluding private routes like /admin)
-const publicRoutes = routes.filter(r => !r.skipSitemap);
-const sitemapUrls = publicRoutes.map((r) => {
-  return `  <url>
-    <loc>${escapeHtml(r.canonical)}</loc>
-    <lastmod>${new Date().toISOString().slice(0, 10)}</lastmod>
-    <changefreq>${r.changefreq || 'weekly'}</changefreq>
-    <priority>${r.priority ? r.priority.toFixed(2) : '0.80'}</priority>
-  </url>`;
-});
-
-const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${sitemapUrls.join('\n')}
-</urlset>`;
-
-fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf-8');
+// Remove any stale static sitemaps that would override live /api routes on Vercel
+for (const stale of ['sitemap.xml', 'sitemap.html', path.join('sitemap', 'index.html')]) {
+  const stalePath = path.join(DIST_DIR, stale);
+  if (fs.existsSync(stalePath)) {
+    fs.unlinkSync(stalePath);
+    console.log(`[prerender-seo] Removed static dist/${stale} so live sitemap APIs stay authoritative.`);
+  }
+}
 console.log(`[prerender-seo] Successfully generated ${generatedCount} static HTML files across ${routes.length} unique routes!`);
-console.log(`[prerender-seo] Successfully updated dist/sitemap.xml with ${publicRoutes.length} canonical URLs.`);
+console.log('[prerender-seo] Dynamic sitemap.xml (/api/sitemap) + sitemap.html (/api/ssr) include new blogs automatically.');

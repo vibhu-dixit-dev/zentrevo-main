@@ -141,8 +141,8 @@ ${xmlItems}
 </urlset>`;
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    // Keep short so newly published cards appear in sitemap within ~1 minute
-    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
+    // Keep very short so newly published blogs appear immediately after admin save + SEO warm
+    res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
     return res.status(200).send(sitemapXml);
 
   } catch (err) {

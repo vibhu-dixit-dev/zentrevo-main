@@ -25,7 +25,9 @@ export default async function handler(req, res) {
           {
             email: subscriberEmail,
             name: 'Journal Subscriber',
-            source: 'Website Footer'
+            source: 'Website Footer',
+            is_active: true,
+            subscribed_at: new Date().toISOString()
           }
         ]);
         if (insertErr && insertErr.code !== '23505') {

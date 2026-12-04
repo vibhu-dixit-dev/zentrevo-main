@@ -125,6 +125,14 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/sitemap.html",
+      "destination": "/api/ssr?path=/sitemap.html"
+    },
+    {
+      "source": "/sitemap",
+      "destination": "/api/ssr?path=/sitemap.html"
+    },
+    {
       "source": "/robots.txt",
       "destination": "/robots.txt"
     },

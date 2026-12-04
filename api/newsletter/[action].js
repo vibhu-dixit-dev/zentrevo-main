@@ -3,13 +3,15 @@ import unsubscribe from '../../server/newsletter/unsubscribe.js';
 import settings from '../../server/newsletter/settings.js';
 import broadcast from '../../server/newsletter/broadcast.js';
 import cron from '../../server/newsletter/cron.js';
+import subscribers from '../../server/newsletter/subscribers.js';
 
 const routes = {
   subscribe,
   unsubscribe,
   settings,
   broadcast,
-  cron
+  cron,
+  subscribers
 };
 
 function resolveAction(req) {

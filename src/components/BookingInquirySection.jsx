@@ -151,7 +151,9 @@ export default function BookingInquirySection({
                 {
                   email: subscriberEmail,
                   name: formData.name.trim() || 'Traveler',
-                  source: 'Booking Inquiry'
+                  source: 'Booking Inquiry',
+                  is_active: true,
+                  subscribed_at: new Date().toISOString()
                 }
               ]);
             } catch {}
