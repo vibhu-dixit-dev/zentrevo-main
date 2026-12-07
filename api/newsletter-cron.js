@@ -1,1 +1,3 @@
-export { default } from '../server/newsletter/cron.js';
+import handler from '../server/newsletter/cron.js';
+
+export default handler;

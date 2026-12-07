@@ -1,1 +1,3 @@
-export { default } from '../server/newsletter/settings.js';
+import handler from '../server/newsletter/settings.js';
+
+export default handler;

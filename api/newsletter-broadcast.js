@@ -1,1 +1,3 @@
-export { default } from '../server/newsletter/broadcast.js';
+import handler from '../server/newsletter/broadcast.js';
+
+export default handler;
