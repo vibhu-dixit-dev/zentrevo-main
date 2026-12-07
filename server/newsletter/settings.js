@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { formatIst12h, normalizeScheduleToIst } from './scheduleTime.js';
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const supabaseKey =
@@ -13,8 +14,9 @@ const SETTINGS_FILE = 'newsletter-settings.json';
 export const DEFAULT_NEWSLETTER_SETTINGS = {
   schedule: {
     day: 'Monday',
-    time: '10:00',
-    label: 'Every Monday at 10:00 UTC'
+    time: '15:30',
+    timezone: 'Asia/Kolkata',
+    label: `Every Monday at ${formatIst12h('15:30')}`
   },
   sentCount: 1,
   lastSentSlot: '',
@@ -44,9 +46,20 @@ async function ensureCatalogBucket() {
   }
 }
 
+function withNormalizedSchedule(settings) {
+  return {
+    ...settings,
+    schedule: normalizeScheduleToIst(settings?.schedule || DEFAULT_NEWSLETTER_SETTINGS.schedule)
+  };
+}
+
 export async function readNewsletterSettings() {
   if (!supabase) {
-    return { cloudConfigured: false, source: 'default', settings: { ...DEFAULT_NEWSLETTER_SETTINGS } };
+    return {
+      cloudConfigured: false,
+      source: 'default',
+      settings: withNormalizedSchedule({ ...DEFAULT_NEWSLETTER_SETTINGS })
+    };
   }
 
   // 1. Try native newsletter_settings table
@@ -62,12 +75,12 @@ export async function readNewsletterSettings() {
         return {
           cloudConfigured: true,
           source: 'table',
-          settings: {
+          settings: withNormalizedSchedule({
             schedule: data.schedule || DEFAULT_NEWSLETTER_SETTINGS.schedule,
             sentCount: typeof data.sent_count === 'number' ? data.sent_count : DEFAULT_NEWSLETTER_SETTINGS.sentCount,
             lastSentSlot: data.last_sent_slot || '',
             updatedAt: data.updated_at || null
-          }
+          })
         };
       }
     } else if (!isMissingTableError(error)) {
@@ -89,12 +102,12 @@ export async function readNewsletterSettings() {
       return {
         cloudConfigured: true,
         source: 'storage',
-        settings: {
+        settings: withNormalizedSchedule({
           schedule: parsed.schedule || DEFAULT_NEWSLETTER_SETTINGS.schedule,
           sentCount: typeof parsed.sentCount === 'number' ? parsed.sentCount : DEFAULT_NEWSLETTER_SETTINGS.sentCount,
           lastSentSlot: parsed.lastSentSlot || '',
           updatedAt: parsed.updatedAt || null
-        }
+        })
       };
     }
   } catch {}
@@ -102,14 +115,16 @@ export async function readNewsletterSettings() {
   return {
     cloudConfigured: true,
     source: 'default',
-    settings: { ...DEFAULT_NEWSLETTER_SETTINGS }
+    settings: withNormalizedSchedule({ ...DEFAULT_NEWSLETTER_SETTINGS })
   };
 }
 
 export async function writeNewsletterSettings(patch = {}) {
   const currentRes = await readNewsletterSettings();
   const nextSettings = {
-    schedule: patch.schedule || currentRes.settings.schedule || DEFAULT_NEWSLETTER_SETTINGS.schedule,
+    schedule: normalizeScheduleToIst(
+      patch.schedule || currentRes.settings.schedule || DEFAULT_NEWSLETTER_SETTINGS.schedule
+    ),
     sentCount:
       typeof patch.sentCount === 'number'
         ? Math.max(0, patch.sentCount)
@@ -182,13 +197,11 @@ export default async function handler(req, res) {
       const { schedule, sentCount, lastSentSlot } = req.body || {};
       const patch = {};
       if (schedule && typeof schedule === 'object') {
-        const day = String(schedule.day || 'Monday');
-        const time = String(schedule.time || '10:00');
-        patch.schedule = {
-          day,
-          time,
-          label: schedule.label || `Every ${day} at ${time} UTC`
-        };
+        // Admin always sends IST; force timezone so legacy UTC conversion does not re-apply
+        patch.schedule = normalizeScheduleToIst({
+          ...schedule,
+          timezone: 'Asia/Kolkata'
+        });
       }
       if (typeof sentCount === 'number' && !Number.isNaN(sentCount)) {
         patch.sentCount = sentCount;

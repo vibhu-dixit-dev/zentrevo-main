@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { createClient } from '@supabase/supabase-js';
 import { readNewsletterSettings, writeNewsletterSettings } from './settings.js';
+import { formatIst12h, getIstNowParts, normalizeScheduleToIst, parseHm } from './scheduleTime.js';
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const supabaseKey =
@@ -8,8 +9,6 @@ const supabaseKey =
   process.env.SUPABASE_ANON_KEY ||
   process.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
-
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 async function collectRecipients() {
   const emailMap = new Map();
@@ -84,31 +83,29 @@ export default async function handler(req, res) {
     const { settings } = await readNewsletterSettings();
     const forceRun = req.query?.force === 'true';
     const now = new Date();
-    const currentDay = WEEKDAYS[now.getUTCDay()];
-    const currentHour = now.getUTCHours();
-    const currentSlot = now.toISOString().slice(0, 10);
+    const ist = getIstNowParts(now);
+    const currentSlot = ist.dateStr; // IST calendar date — avoids UTC/IST day-boundary bugs
 
-    const targetDay = settings?.schedule?.day || 'Monday';
-    const rawTime = String(settings?.schedule?.time || '10:00');
-    const targetHour = Math.min(23, Math.max(0, parseInt(rawTime.split(':')[0], 10) || 10));
+    const schedule = normalizeScheduleToIst(settings?.schedule);
+    const targetDay = schedule.day || 'Monday';
+    const { hour: targetHour } = parseHm(schedule.time || '15:30');
 
-    // Hobby plan: vercel.json registers one daily cron per UTC hour (0..23).
-    // Admin day + hour are enforced here so schedule changes work without redeploying cron expressions.
+    // Hobby: vercel hits once per UTC hour; we match Admin day + IST clock hour (Asia/Kolkata).
 
     if (!forceRun) {
-      if (currentDay !== targetDay) {
+      if (ist.day !== targetDay) {
         return res.status(200).json({
           success: true,
           skipped: true,
-          message: `Skipped: current UTC day ${currentDay} != scheduled ${targetDay}.`
+          message: `Skipped: current IST day ${ist.day} != scheduled ${targetDay}.`
         });
       }
 
-      if (currentHour !== targetHour) {
+      if (ist.hour !== targetHour) {
         return res.status(200).json({
           success: true,
           skipped: true,
-          message: `Skipped: current UTC hour ${currentHour}:00 != scheduled ${String(targetHour).padStart(2, '0')}:00.`
+          message: `Skipped: current IST ${ist.hour}:00 != scheduled ${formatIst12h(schedule.time)} hour window.`
         });
       }
 
@@ -116,7 +113,7 @@ export default async function handler(req, res) {
         return res.status(200).json({
           success: true,
           skipped: true,
-          message: `Skipped: already dispatched for date ${currentSlot}.`
+          message: `Skipped: already dispatched for IST date ${currentSlot}.`
         });
       }
     }
