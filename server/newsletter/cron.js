@@ -85,11 +85,15 @@ export default async function handler(req, res) {
     const forceRun = req.query?.force === 'true';
     const now = new Date();
     const currentDay = WEEKDAYS[now.getUTCDay()];
+    const currentHour = now.getUTCHours();
     const currentSlot = now.toISOString().slice(0, 10);
 
     const targetDay = settings?.schedule?.day || 'Monday';
-    // Actual fire time is controlled by vercel.json cron ("0 10 * * *" = 10:00 UTC).
-    // Admin "time" is informational unless the Vercel cron expression is changed to match.
+    const rawTime = String(settings?.schedule?.time || '10:00');
+    const targetHour = Math.min(23, Math.max(0, parseInt(rawTime.split(':')[0], 10) || 10));
+
+    // Hobby plan: vercel.json registers one daily cron per UTC hour (0..23).
+    // Admin day + hour are enforced here so schedule changes work without redeploying cron expressions.
 
     if (!forceRun) {
       if (currentDay !== targetDay) {
@@ -97,6 +101,14 @@ export default async function handler(req, res) {
           success: true,
           skipped: true,
           message: `Skipped: current UTC day ${currentDay} != scheduled ${targetDay}.`
+        });
+      }
+
+      if (currentHour !== targetHour) {
+        return res.status(200).json({
+          success: true,
+          skipped: true,
+          message: `Skipped: current UTC hour ${currentHour}:00 != scheduled ${String(targetHour).padStart(2, '0')}:00.`
         });
       }
 

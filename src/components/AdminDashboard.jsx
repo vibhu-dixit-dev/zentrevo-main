@@ -1272,6 +1272,18 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
       return { day: 'Monday', time: '10:00', label: 'Every Monday at 10:00 UTC (3:30 PM IST)' };
     }
   });
+  const utcTimeToIstLabel = (timeStr = '10:00') => {
+    const parts = String(timeStr || '10:00').split(':');
+    const h = Number(parts[0]);
+    const m = Number(parts[1] || 0);
+    if (!Number.isFinite(h)) return '—';
+    const total = ((h * 60 + (Number.isFinite(m) ? m : 0)) + 330 + 24 * 60) % (24 * 60);
+    const ih = Math.floor(total / 60);
+    const im = total % 60;
+    const ampm = ih >= 12 ? 'PM' : 'AM';
+    const h12 = ih % 12 || 12;
+    return `${h12}:${String(im).padStart(2, '0')} ${ampm} IST`;
+  };
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
   const [editScheduleDay, setEditScheduleDay] = useState(newsletterSchedule.day);
   const [editScheduleTime, setEditScheduleTime] = useState(newsletterSchedule.time);
@@ -1341,10 +1353,13 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
 
   const handleSaveSchedule = async (e) => {
     if (e) e.preventDefault();
+    // Hobby cron precision is per UTC hour — persist HH:00 so Admin time matches the live checker
+    const hourOnly = `${String(Math.min(23, Math.max(0, parseInt(String(editScheduleTime || '10:00').split(':')[0], 10) || 10))).padStart(2, '0')}:00`;
+    setEditScheduleTime(hourOnly);
     const updated = {
       day: editScheduleDay,
-      time: editScheduleTime,
-      label: `Every ${editScheduleDay} at ${editScheduleTime} UTC`
+      time: hourOnly,
+      label: `Every ${editScheduleDay} at ${hourOnly} UTC (${utcTimeToIstLabel(hourOnly)})`
     };
     setNewsletterSchedule(updated);
     try {
@@ -1360,11 +1375,11 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.cloudSaved) {
-        showToast(`Weekly schedule synced to Cloud: Every ${editScheduleDay} at ${editScheduleTime} UTC`);
+        showToast(`Schedule live: Every ${editScheduleDay} at ${hourOnly} UTC (~${utcTimeToIstLabel(hourOnly)})`);
         return;
       }
     } catch {}
-    showToast(`Weekly schedule updated locally: Every ${editScheduleDay} at ${editScheduleTime} UTC`);
+    showToast(`Schedule saved locally: Every ${editScheduleDay} at ${hourOnly} UTC`);
   };
 
   // Unified Directory of all Client Emails (Newsletter Subscribers + Inquiries Deduplicated)
@@ -3785,7 +3800,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
                       Every {newsletterSchedule.day}
                     </span>
                     <span className="text-[10px] text-stone-500 block truncate">
-                      {newsletterSchedule.time} UTC ({newsletterSchedule.time === '10:00' ? '3:30 PM IST' : 'Scheduled'})
+                      {newsletterSchedule.time} UTC (~{utcTimeToIstLabel(newsletterSchedule.time)})
                     </span>
                   </div>
                 </div>
@@ -4207,7 +4222,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
                     </div>
 
                     <p className="text-xs text-stone-600 leading-relaxed">
-                      Select the day of the week and preferred delivery time for the automated Private Journal send.
+                      Day + UTC hour are live. Mail sends automatically in that UTC hour on the chosen weekday (Hobby plan precision: within the hour).
                     </p>
 
                     <form onSubmit={handleSaveSchedule} className="space-y-4">
@@ -4236,12 +4251,17 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
                       <div className="grid grid-cols-2 gap-3">
                         <div>
                           <label className="text-xs font-semibold text-stone-700 uppercase tracking-wider block mb-1.5">
-                            Dispatch Time (UTC)
+                            Dispatch Hour (UTC)
                           </label>
                           <input
                             type="time"
+                            step="3600"
                             value={editScheduleTime}
-                            onChange={(e) => setEditScheduleTime(e.target.value)}
+                            onChange={(e) => {
+                              const raw = e.target.value || '10:00';
+                              const hh = String(Math.min(23, Math.max(0, parseInt(raw.split(':')[0], 10) || 10))).padStart(2, '0');
+                              setEditScheduleTime(`${hh}:00`);
+                            }}
                             className="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-900 font-medium focus:outline-none focus:border-stone-900"
                           />
                         </div>
@@ -4250,7 +4270,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
                             Reference (IST)
                           </label>
                           <div className="bg-stone-100 border border-stone-200 rounded-xl px-3 py-2 text-xs text-stone-700 font-medium truncate">
-                            {editScheduleTime} UTC (~{editScheduleTime === '10:00' ? '3:30 PM IST' : 'Local'})
+                            ~{utcTimeToIstLabel(editScheduleTime)}
                           </div>
                         </div>
                       </div>

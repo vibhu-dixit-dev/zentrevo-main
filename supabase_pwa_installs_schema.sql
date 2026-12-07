@@ -38,3 +38,20 @@ CREATE POLICY "Allow public read pwa installs"
   ON public.pwa_installs
   FOR SELECT
   USING (true);
+
+-- Required for Data API (globe / API access) — without these, PostgREST cannot see the table
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT SELECT, INSERT ON TABLE public.pwa_installs TO anon, authenticated;
+GRANT ALL ON TABLE public.pwa_installs TO service_role;
+
+-- Admin live updates (globe / Realtime icon in Table Editor)
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.pwa_installs;
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+  WHEN undefined_object THEN NULL;
+END $$;
+
+-- Refresh PostgREST schema cache so /rest/v1/pwa_installs works immediately
+NOTIFY pgrst, 'reload schema';
