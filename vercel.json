@@ -97,8 +97,28 @@
   ],
   "rewrites": [
     {
-      "source": "/api/newsletter/:action",
-      "destination": "/api/newsletter/:action"
+      "source": "/api/newsletter/broadcast",
+      "destination": "/api/newsletter-broadcast"
+    },
+    {
+      "source": "/api/newsletter/subscribe",
+      "destination": "/api/newsletter-subscribe"
+    },
+    {
+      "source": "/api/newsletter/unsubscribe",
+      "destination": "/api/newsletter-unsubscribe"
+    },
+    {
+      "source": "/api/newsletter/settings",
+      "destination": "/api/newsletter-settings"
+    },
+    {
+      "source": "/api/newsletter/subscribers",
+      "destination": "/api/newsletter-subscribers"
+    },
+    {
+      "source": "/api/newsletter/cron",
+      "destination": "/api/newsletter-cron"
     },
     {
       "source": "/api/(.*)",
@@ -147,7 +167,7 @@
   ],
   "crons": [
     {
-      "path": "/api/newsletter/cron",
+      "path": "/api/newsletter-cron",
       "schedule": "0 10 * * *"
     }
   ]

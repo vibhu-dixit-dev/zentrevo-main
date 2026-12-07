@@ -42,8 +42,8 @@ export default async function handler(req, res) {
     // Generate Luxury HTML Newsletter Template with Dynamic Personalization & Real Unsubscribe URL
     const generateHtml = (tpl, recipientEmail = '') => {
       const unsubscribeUrl = recipientEmail
-        ? `https://www.zentrevo.in/api/newsletter/unsubscribe?email=${encodeURIComponent(recipientEmail)}`
-        : 'https://www.zentrevo.in/api/newsletter/unsubscribe';
+        ? `https://www.zentrevo.in/api/newsletter-unsubscribe?email=${encodeURIComponent(recipientEmail)}`
+        : 'https://www.zentrevo.in/api/newsletter-unsubscribe';
       return `
 <!DOCTYPE html>
 <html lang="en">

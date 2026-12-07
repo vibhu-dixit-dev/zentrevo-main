@@ -34,9 +34,13 @@ export default async function handler(req, res) {
         .select('*', { count: 'exact', head: true });
 
       if (countError) {
-        return res.status(500).json({
-          success: false,
-          message: countError.message || 'Failed to load install count.',
+        // Missing table / RLS should not break Admin — return empty JSON, not HTML/500 crash UI
+        return res.status(200).json({
+          success: true,
+          count: 0,
+          installs: [],
+          configured: false,
+          message: countError.message || 'PWA installs table unavailable.',
           hint: 'Run supabase_pwa_installs_schema.sql in the Supabase SQL Editor.'
         });
       }
@@ -47,8 +51,11 @@ export default async function handler(req, res) {
         .order('installed_at', { ascending: false });
 
       if (error) {
-        return res.status(500).json({
-          success: false,
+        return res.status(200).json({
+          success: true,
+          count: 0,
+          installs: [],
+          configured: false,
           message: error.message || 'Failed to load install history.'
         });
       }
@@ -56,7 +63,8 @@ export default async function handler(req, res) {
       return res.status(200).json({
         success: true,
         count: typeof count === 'number' ? count : (data || []).length,
-        installs: data || []
+        installs: data || [],
+        configured: true
       });
     } catch (err) {
       return res.status(500).json({

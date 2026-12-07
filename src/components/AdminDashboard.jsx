@@ -846,7 +846,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
 
     // Prefer server API (service role) so RLS never blanks the Admin Newsletter panel
     try {
-      const res = await fetch('/api/newsletter/subscribers', { cache: 'no-store' });
+      const res = await fetch('/api/newsletter-subscribers', { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.success && Array.isArray(data.subscribers)) {
         subs = data.subscribers;
@@ -1259,6 +1259,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
   const [previewPersona, setPreviewPersona] = useState('named'); // 'named' | 'anonymous'
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [isBroadcasting, setIsBroadcasting] = useState(false);
+  const [isRunningWeeklyCron, setIsRunningWeeklyCron] = useState(false);
   const [testEmailInput, setTestEmailInput] = useState('contact@zentrevo.in');
   const [showBroadcastConfirm, setShowBroadcastConfirm] = useState(false);
 
@@ -1291,12 +1292,12 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
     }
   });
 
-  // Sync newsletter schedule & sent count from Cloud (/api/newsletter/settings)
+  // Sync newsletter schedule & sent count from Cloud (/api/newsletter-settings)
   useEffect(() => {
     let isMounted = true;
     const syncNewsletterSettings = async () => {
       try {
-        const res = await fetch('/api/newsletter/settings', { cache: 'no-store' });
+        const res = await fetch('/api/newsletter-settings', { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (!isMounted || !data?.success || !data?.settings) return;
@@ -1352,7 +1353,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
     setIsScheduleModalOpen(false);
 
     try {
-      const res = await fetch('/api/newsletter/settings', {
+      const res = await fetch('/api/newsletter-settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ schedule: updated })
@@ -1518,7 +1519,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
       const looksHtml = /^\s*</.test(text);
       throw new Error(
         looksHtml
-          ? 'Newsletter API returned a web page instead of JSON. Redeploy so /api/newsletter/broadcast is live.'
+          ? 'Newsletter API returned a web page instead of JSON. Redeploy so /api/newsletter-broadcast is live.'
           : (text.slice(0, 180) || `Newsletter API failed (${res.status}).`)
       );
     }
@@ -1532,7 +1533,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
     }
     setIsSendingTest(true);
     try {
-      const res = await fetch('/api/newsletter/broadcast', {
+      const res = await fetch('/api/newsletter-broadcast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1570,11 +1571,42 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
     }
   };
 
+  const handleRunWeeklyCronNow = async () => {
+    if (
+      !window.confirm(
+        `Send the automatic weekly newsletter now to all active subscribers?\n\nThis uses the weekly cron template (not the custom editor draft).`
+      )
+    ) {
+      return;
+    }
+    setIsRunningWeeklyCron(true);
+    try {
+      const res = await fetch('/api/newsletter-cron?force=true', { cache: 'no-store' });
+      const data = await parseNewsletterApiResponse(res);
+      if (res.ok && data.success) {
+        if (typeof data.count === 'number' && data.count > 0) {
+          setTotalNewslettersSent((prev) => {
+            const nextVal = prev + data.count;
+            try { localStorage.setItem('zentrevo_newsletters_sent_count', String(nextVal)); } catch {}
+            return nextVal;
+          });
+        }
+        showToast(data.message || `Weekly cron sent to ${data.count || 0} readers.`);
+      } else {
+        showToast(data.message || 'Weekly cron did not send emails.');
+      }
+    } catch (err) {
+      showToast(err.message || 'Error running weekly cron.');
+    } finally {
+      setIsRunningWeeklyCron(false);
+    }
+  };
+
   const handleBroadcastNewsletter = async () => {
     setShowBroadcastConfirm(false);
     setIsBroadcasting(true);
     try {
-      const res = await fetch('/api/newsletter/broadcast', {
+      const res = await fetch('/api/newsletter-broadcast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -3704,6 +3736,16 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
                     >
                       <Download className="w-3.5 h-3.5 text-stone-500" />
                       <span>Export Subscribers ({subscriberCount})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRunWeeklyCronNow}
+                      disabled={isRunningWeeklyCron || isBroadcasting}
+                      className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                      title="Force-run the Monday weekly auto-send now"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{isRunningWeeklyCron ? 'Sending weekly...' : 'Send Weekly Now'}</span>
                     </button>
                     <button
                       onClick={() => setShowBroadcastConfirm(true)}

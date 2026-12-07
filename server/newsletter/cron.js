@@ -3,13 +3,84 @@ import { createClient } from '@supabase/supabase-js';
 import { readNewsletterSettings, writeNewsletterSettings } from './settings.js';
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-const supabase = (supabaseUrl && supabaseKey) ? createClient(supabaseUrl, supabaseKey) : null;
+const supabaseKey =
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_ANON_KEY ||
+  process.env.VITE_SUPABASE_ANON_KEY;
+const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-export default async function handler(req, res) {
+async function collectRecipients() {
+  const emailMap = new Map();
+  if (!supabase) return [];
+
+  // Treat missing/null is_active as active (older rows may not have the flag set)
   try {
+    const { data: subData } = await supabase
+      .from('newsletter_subscribers')
+      .select('email, name, is_active');
+
+    if (Array.isArray(subData)) {
+      for (const item of subData) {
+        if (item.is_active === false) continue;
+        const cleanEmail = String(item.email || '').trim().toLowerCase();
+        if (!cleanEmail.includes('@') || cleanEmail.includes('zentrevo.in')) continue;
+        const rawName = String(item.name || '').trim();
+        const genericNames = new Set(['journal subscriber', 'traveler', 'traveller', 'patron', 'valued guest']);
+        emailMap.set(cleanEmail, {
+          email: cleanEmail,
+          name: rawName && !genericNames.has(rawName.toLowerCase()) ? rawName : ''
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('Cron newsletter_subscribers read notice:', err?.message || err);
+  }
+
+  try {
+    const { data: inqData } = await supabase
+      .from('inquiries')
+      .select('email, name, newsletter_subscribed');
+
+    if (Array.isArray(inqData)) {
+      for (const item of inqData) {
+        if (item.newsletter_subscribed === false) continue;
+        const cleanEmail = String(item.email || '').trim().toLowerCase();
+        if (!cleanEmail.includes('@') || cleanEmail.includes('zentrevo.in')) continue;
+        if (!emailMap.has(cleanEmail) || (!emailMap.get(cleanEmail).name && item.name)) {
+          emailMap.set(cleanEmail, {
+            email: cleanEmail,
+            name: item.name ? String(item.name).trim() : ''
+          });
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Cron inquiries read notice:', err?.message || err);
+  }
+
+  return Array.from(emailMap.values());
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+  try {
+    // Optional Vercel Cron protection — only enforce when CRON_SECRET is configured
+    const cronSecret = process.env.CRON_SECRET;
+    if (cronSecret) {
+      const auth = String(req.headers?.authorization || '');
+      const forceQuery = req.query?.force === 'true';
+      if (!forceQuery && auth !== `Bearer ${cronSecret}`) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized cron request.'
+        });
+      }
+    }
+
     const { settings } = await readNewsletterSettings();
     const forceRun = req.query?.force === 'true';
     const now = new Date();
@@ -17,6 +88,8 @@ export default async function handler(req, res) {
     const currentSlot = now.toISOString().slice(0, 10);
 
     const targetDay = settings?.schedule?.day || 'Monday';
+    // Actual fire time is controlled by vercel.json cron ("0 10 * * *" = 10:00 UTC).
+    // Admin "time" is informational unless the Vercel cron expression is changed to match.
 
     if (!forceRun) {
       if (currentDay !== targetDay) {
@@ -26,6 +99,7 @@ export default async function handler(req, res) {
           message: `Skipped: current UTC day ${currentDay} != scheduled ${targetDay}.`
         });
       }
+
       if (settings.lastSentSlot === currentSlot) {
         return res.status(200).json({
           success: true,
@@ -42,61 +116,21 @@ export default async function handler(req, res) {
     const smtpPass = process.env.SMTP_PASS || '';
 
     if (!smtpPass) {
-      return res.status(200).json({ success: false, message: 'Cron skipped: SMTP not configured.' });
+      return res.status(200).json({
+        success: false,
+        skipped: true,
+        message: 'Cron skipped: SMTP_PASS is not configured in production env.'
+      });
     }
 
-    // 1. Fetch all subscribed patrons from Supabase with name & email (newsletter_subscribers + inquiries deduplicated)
-    let recipients = [];
-    if (supabase) {
-      const emailMap = new Map();
-
-      // Check dedicated newsletter_subscribers table
-      try {
-        const { data: subData } = await supabase
-          .from('newsletter_subscribers')
-          .select('email, name')
-          .eq('is_active', true);
-
-        if (subData) {
-          for (const item of subData) {
-            const cleanEmail = String(item.email || '').trim().toLowerCase();
-            if (cleanEmail.includes('@') && !cleanEmail.includes('zentrevo.in')) {
-              emailMap.set(cleanEmail, {
-                email: cleanEmail,
-                name: item.name && item.name !== 'Journal Subscriber' && item.name !== 'Traveler' && item.name !== 'Traveller' && item.name.toLowerCase() !== 'patron' ? String(item.name).trim() : ''
-              });
-            }
-          }
-        }
-      } catch {}
-
-      // Check inquiries table (deduplicated)
-      try {
-        const { data: inqData } = await supabase
-          .from('inquiries')
-          .select('email, name')
-          .eq('newsletter_subscribed', true);
-
-        if (inqData) {
-          for (const item of inqData) {
-            const cleanEmail = String(item.email || '').trim().toLowerCase();
-            if (cleanEmail.includes('@') && !cleanEmail.includes('zentrevo.in')) {
-              if (!emailMap.has(cleanEmail) || (!emailMap.get(cleanEmail).name && item.name)) {
-                emailMap.set(cleanEmail, {
-                  email: cleanEmail,
-                  name: item.name ? String(item.name).trim() : ''
-                });
-              }
-            }
-          }
-        }
-      } catch {}
-
-      recipients = Array.from(emailMap.values());
-    }
-
+    const recipients = await collectRecipients();
     if (recipients.length === 0) {
-      return res.status(200).json({ success: true, message: 'Cron completed: No subscribers found.' });
+      return res.status(200).json({
+        success: true,
+        skipped: true,
+        count: 0,
+        message: 'Cron completed: No active subscribers found.'
+      });
     }
 
     const transporter = nodemailer.createTransport({
@@ -109,8 +143,8 @@ export default async function handler(req, res) {
 
     const generateWeeklyHtml = (greeting, recipientEmail = '') => {
       const unsubscribeUrl = recipientEmail
-        ? `https://www.zentrevo.in/api/newsletter/unsubscribe?email=${encodeURIComponent(recipientEmail)}`
-        : 'https://www.zentrevo.in/api/newsletter/unsubscribe';
+        ? `https://www.zentrevo.in/api/newsletter-unsubscribe?email=${encodeURIComponent(recipientEmail)}`
+        : 'https://www.zentrevo.in/api/newsletter-unsubscribe';
       return `
 <!DOCTYPE html>
 <html lang="en">
@@ -130,7 +164,7 @@ export default async function handler(req, res) {
               <p style="font-weight:600;color:#ffffff;">${greeting}</p>
               <p>Welcome to this week's editorial dispatch from Zentrevo. Our private journey architects have curated three new high-altitude sanctuaries and private coastal estates for your upcoming calendar.</p>
               <div style="text-align:center;padding:24px 0;">
-                <a href="https://zentrevo.in/#stories" style="background:linear-gradient(90deg,#f59e0b,#fbbf24);color:#050b18;text-decoration:none;padding:12px 30px;border-radius:9999px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;display:inline-block;">Read Weekly Field Notes</a>
+                <a href="https://www.zentrevo.in/#stories" style="background:linear-gradient(90deg,#f59e0b,#fbbf24);color:#050b18;text-decoration:none;padding:12px 30px;border-radius:9999px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;display:inline-block;">Read Weekly Field Notes</a>
               </div>
             </td>
           </tr>
@@ -149,12 +183,14 @@ export default async function handler(req, res) {
     };
 
     let count = 0;
+    const failures = [];
     for (const recipient of recipients) {
       try {
         const rawName = recipient.name;
-        const greeting = (rawName && rawName.toLowerCase() !== 'valued guest' && rawName.toLowerCase() !== 'patron')
-          ? `Dear ${rawName},`
-          : `Dear Traveller,`;
+        const greeting =
+          rawName && rawName.toLowerCase() !== 'valued guest' && rawName.toLowerCase() !== 'patron'
+            ? `Dear ${rawName},`
+            : 'Dear Traveller,';
 
         await transporter.sendMail({
           from: `"Zentrevo Private Journal" <${smtpUser}>`,
@@ -164,6 +200,7 @@ export default async function handler(req, res) {
         });
         count++;
       } catch (err) {
+        failures.push(recipient.email);
         console.warn(`Cron dispatch failed to ${recipient.email}:`, err.message);
       }
     }
@@ -175,7 +212,17 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(200).json({ success: true, count, message: `Cron executed: ${count} emails dispatched.` });
+    return res.status(200).json({
+      success: count > 0,
+      count,
+      recipientTotal: recipients.length,
+      failed: failures.length,
+      forced: forceRun,
+      message:
+        count > 0
+          ? `Cron executed: ${count} emails dispatched.`
+          : `Cron finished with 0 sends (${failures.length} failures of ${recipients.length} recipients).`
+    });
   } catch (error) {
     console.error('Cron job error:', error);
     return res.status(500).json({ success: false, message: error.message });
