@@ -97,7 +97,7 @@ export default async function handler(req, res) {
             <td style="padding:24px 36px;background-color:#070e1c;border-top:1px solid rgba(255,255,255,0.08);text-align:center;font-size:11px;color:#6b7280;">
               <p style="margin:0 0 6px;">ZENTREVO Private Travel Co. • Sector 49, Gurugram 122018</p>
               <p style="margin:0 0 8px;">Official Support: <a href="mailto:contact@zentrevo.in" style="color:#f59e0b;text-decoration:none;">contact@zentrevo.in</a> • WhatsApp: +91 86199 28710</p>
-              <p style="margin:0;"><a href="https://www.zentrevo.in/api/newsletter-unsubscribe?email=${encodeURIComponent(subscriberEmail)}" style="color:#9ca3af;text-decoration:underline;">Unsubscribe</a></p>
+              <p style="margin:0;"><a href="https://www.zentrevo.in/api/newsletter?action=unsubscribe&email=${encodeURIComponent(subscriberEmail)}" style="color:#9ca3af;text-decoration:underline;">Unsubscribe</a></p>
             </td>
           </tr>
         </table>

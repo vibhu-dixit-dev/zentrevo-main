@@ -846,7 +846,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
 
     // Prefer server API (service role) so RLS never blanks the Admin Newsletter panel
     try {
-      const res = await fetch('/api/newsletter-subscribers', { cache: 'no-store' });
+      const res = await fetch('/api/newsletter?action=subscribers', { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.success && Array.isArray(data.subscribers)) {
         subs = data.subscribers;
@@ -1292,12 +1292,12 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
     }
   });
 
-  // Sync newsletter schedule & sent count from Cloud (/api/newsletter-settings)
+  // Sync newsletter schedule & sent count from Cloud (/api/newsletter?action=settings)
   useEffect(() => {
     let isMounted = true;
     const syncNewsletterSettings = async () => {
       try {
-        const res = await fetch('/api/newsletter-settings', { cache: 'no-store' });
+        const res = await fetch('/api/newsletter?action=settings', { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (!isMounted || !data?.success || !data?.settings) return;
@@ -1353,7 +1353,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
     setIsScheduleModalOpen(false);
 
     try {
-      const res = await fetch('/api/newsletter-settings', {
+      const res = await fetch('/api/newsletter?action=settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ schedule: updated })
@@ -1519,7 +1519,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
       const looksHtml = /^\s*</.test(text);
       throw new Error(
         looksHtml
-          ? 'Newsletter API returned a web page instead of JSON. Redeploy so /api/newsletter-broadcast is live.'
+          ? 'Newsletter API returned a web page instead of JSON. Redeploy so /api/newsletter?action=broadcast is live.'
           : (text.slice(0, 180) || `Newsletter API failed (${res.status}).`)
       );
     }
@@ -1533,7 +1533,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
     }
     setIsSendingTest(true);
     try {
-      const res = await fetch('/api/newsletter-broadcast', {
+      const res = await fetch('/api/newsletter?action=broadcast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1581,7 +1581,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
     }
     setIsRunningWeeklyCron(true);
     try {
-      const res = await fetch('/api/newsletter-cron?force=true', { cache: 'no-store' });
+      const res = await fetch('/api/newsletter?action=cron&force=true', { cache: 'no-store' });
       const data = await parseNewsletterApiResponse(res);
       if (res.ok && data.success) {
         if (typeof data.count === 'number' && data.count > 0) {
@@ -1606,7 +1606,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
     setShowBroadcastConfirm(false);
     setIsBroadcasting(true);
     try {
-      const res = await fetch('/api/newsletter-broadcast', {
+      const res = await fetch('/api/newsletter?action=broadcast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

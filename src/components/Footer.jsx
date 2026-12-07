@@ -76,7 +76,7 @@ export default function Footer({ currentTheme, onSelectTheme, onNavigate }) {
 
     // 2. Send welcome / verification ping to serverless handler
     try {
-      await fetch('/api/newsletter-subscribe', {
+      await fetch('/api/newsletter?action=subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail })

@@ -143,8 +143,8 @@ export default async function handler(req, res) {
 
     const generateWeeklyHtml = (greeting, recipientEmail = '') => {
       const unsubscribeUrl = recipientEmail
-        ? `https://www.zentrevo.in/api/newsletter-unsubscribe?email=${encodeURIComponent(recipientEmail)}`
-        : 'https://www.zentrevo.in/api/newsletter-unsubscribe';
+        ? `https://www.zentrevo.in/api/newsletter?action=unsubscribe&email=${encodeURIComponent(recipientEmail)}`
+        : 'https://www.zentrevo.in/api/newsletter?action=unsubscribe';
       return `
 <!DOCTYPE html>
 <html lang="en">

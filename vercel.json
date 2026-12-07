@@ -98,27 +98,27 @@
   "rewrites": [
     {
       "source": "/api/newsletter/broadcast",
-      "destination": "/api/newsletter-broadcast"
+      "destination": "/api/newsletter?action=broadcast"
     },
     {
       "source": "/api/newsletter/subscribe",
-      "destination": "/api/newsletter-subscribe"
+      "destination": "/api/newsletter?action=subscribe"
     },
     {
       "source": "/api/newsletter/unsubscribe",
-      "destination": "/api/newsletter-unsubscribe"
+      "destination": "/api/newsletter?action=unsubscribe"
     },
     {
       "source": "/api/newsletter/settings",
-      "destination": "/api/newsletter-settings"
+      "destination": "/api/newsletter?action=settings"
     },
     {
       "source": "/api/newsletter/subscribers",
-      "destination": "/api/newsletter-subscribers"
+      "destination": "/api/newsletter?action=subscribers"
     },
     {
       "source": "/api/newsletter/cron",
-      "destination": "/api/newsletter-cron"
+      "destination": "/api/newsletter?action=cron"
     },
     {
       "source": "/api/(.*)",
@@ -161,13 +161,13 @@
       "destination": "/robots.txt"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/(.*)",
       "destination": "/api/ssr?path=/$1"
     }
   ],
   "crons": [
     {
-      "path": "/api/newsletter-cron",
+      "path": "/api/newsletter?action=cron",
       "schedule": "0 10 * * *"
     }
   ]
