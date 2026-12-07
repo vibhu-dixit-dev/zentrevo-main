@@ -1511,6 +1511,20 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
     return trips.find(t => String(t.id) === String(newsletterTemplate.featuredTripId)) || trips[0];
   }, [trips, newsletterTemplate.featuredTripId]);
 
+  const parseNewsletterApiResponse = async (res) => {
+    const contentType = String(res.headers.get('content-type') || '');
+    if (!contentType.includes('application/json')) {
+      const text = await res.text().catch(() => '');
+      const looksHtml = /^\s*</.test(text);
+      throw new Error(
+        looksHtml
+          ? 'Newsletter API returned a web page instead of JSON. Redeploy so /api/newsletter/broadcast is live.'
+          : (text.slice(0, 180) || `Newsletter API failed (${res.status}).`)
+      );
+    }
+    return res.json();
+  };
+
   const handleSendTestEmail = async () => {
     if (!testEmailInput || !testEmailInput.includes('@')) {
       showToast('Please enter a valid email address for the test dispatch.');
@@ -1538,7 +1552,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
           }
         })
       });
-      const data = await res.json();
+      const data = await parseNewsletterApiResponse(res);
       if (res.ok && data.success) {
         setTotalNewslettersSent(prev => {
           const nextVal = prev + 1;
@@ -1579,7 +1593,7 @@ export default function AdminDashboard({ onExit, onLogout, userRole = 'admin', u
           }
         })
       });
-      const data = await res.json();
+      const data = await parseNewsletterApiResponse(res);
       if (res.ok && data.success) {
         const sent = data.count || subscriberCount || 1;
         setTotalNewslettersSent(prev => {

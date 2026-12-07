@@ -97,6 +97,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/newsletter/:action",
+      "destination": "/api/newsletter/:action"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },
@@ -137,7 +141,7 @@
       "destination": "/robots.txt"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/api/ssr?path=/$1"
     }
   ],
